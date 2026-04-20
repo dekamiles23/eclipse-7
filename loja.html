@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eclipse-7 - Loja</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="icon" href="favicon.png">
+</head>
+<body class="fullscreen-body">
+    <audio src="bgmsc1.mp3" loop autoplay style="display:none;" id="bgm"></audio>
+    <div data-bg-overlay;background-size:cover;background-position:center;z-index:0;pointer-events:none;"></div>
+    <!-- Main Console Interface -->
+    <div class="console-interface">
+        <!-- Top Navigation Bar -->
+        <nav class="console-nav">
+            <div class="nav-left">
+                <div class="logo-container">
+                    <div class="logo-text">ECLIPSE-7</div>
+                </div>
+            </div>
+            
+            <div class="nav-center">
+                <div class="nav-tabs">
+                    <button class="nav-tab" onclick="window.location.href='fullscreen.html';">
+                        <i class="lucide lucide-gamepad2"></i>
+                        <span>Biblioteca</span>
+                    </button>
+                    <button class="nav-tab active">
+                        <i class="lucide lucide-shopping-cart"></i>
+                        <span>Loja</span>
+                    </button>
+                    <button class="nav-tab" onclick="window.location.href='comunidade.html';">
+                        <i class="lucide lucide-users"></i>
+                        <span>Comunidade</span>
+                    </button>
+                    <button class="nav-tab" onclick="window.location.href='configuracoes.html';">
+                        <i class="lucide lucide-settings"></i>
+                        <span>Configurações</span>
+                    </button>
+                </div>
+            </div>
+            
+            <div class="nav-right">
+                <div class="user-profile">
+                    <div class="user-avatar-container" onclick="toggleProfileDropdown()">
+                        <img src="https://mir-s3-cdn-cf.behance.net/projects/404/88290a147473651.Y3JvcCwyOTAwLDIyNjgsMCwzMzc.jpg" alt="User Avatar" class="user-avatar">
+                        <div class="profile-dropdown" id="profileDropdown">
+                            <a href="#" class="dropdown-item"><i class="lucide lucide-edit"></i> Editar Perfil</a>
+                            <a href="#" class="dropdown-item"><i class="lucide lucide-smile"></i> Editar Status</a>
+                            <a href="#" class="dropdown-item"><i class="lucide lucide-smartphone"></i> Dispositivos</a>
+                            <div class="separator"></div>
+                            <a href="#" class="dropdown-item toggle-item"><i class="lucide lucide-radio"></i> Discord Rich Presence: <span class="toggle-state">ON</span></a>
+                        </div>
+                    </div>
+                    <div class="user-info">
+                        <div class="username">RODRIGO</div>
+                        <div class="user-status">Online</div>
+                    </div>
+                    <!-- Back Button -->
+                    <button class="back-btn" onclick="goBackToFullscreen()">
+                        <i class="lucide lucide-arrow-left"></i>
+                    </button>
+                </div>
+                <button class="exit-btn" onclick="exitApplication()">
+                    <i class="lucide lucide-log-out"></i>
+                    <span>Sair</span>
+                </button>
+            </div>
+        </nav>
+
+        <!-- Main Content Area -->
+        <main class="console-main">
+            <!-- Store Section -->
+            <section class="main-section">
+                <div class="section-header">
+                    <h2 class="section-title">LOJA</h2>
+                </div>
+                <div class="section-body">
+                    <p>Jogos ainda não disponíveis para venda</p>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Controller HUD -->
+    <div class="controller-hud" id="controllerHud"></div>
+
+    <!-- Scripts -->
+    <script src="script.js"></script>
+    <script>
+        // Toggle Profile Dropdown
+        function toggleProfileDropdown() {
+            const dropdown = document.getElementById('profileDropdown');
+            if (dropdown) {
+                dropdown.classList.toggle('show');
+            }
+        }
+
+        // Close dropdown when clicking outside
+        document.addEventListener('click', function(event) {
+            const profileContainer = document.querySelector('.user-avatar-container');
+            const dropdown = document.getElementById('profileDropdown');
+            
+            if (profileContainer && dropdown && !profileContainer.contains(event.target)) {
+                dropdown.classList.remove('show');
+            }
+        });
+
+        // Back to Fullscreen
+        function goBackToFullscreen() {
+            window.location.href = 'fullscreen.html';
+        }
+
+        // Exit Application
+        function exitApplication() {
+            if (window.electronAPI) {
+                window.electronAPI.quit();
+            } else {
+                window.close();
+            }
+        }
+    </script>
+</body>
+</html>

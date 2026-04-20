@@ -1,0 +1,1745 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eclipse-7</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="icon" href="favicon.png" type="image/png">
+    <script src="https://cdn.jsdelivr.net/npm/lucide@latest"></script>
+</head>
+<body class="index-page">
+    <!-- Fade overlay -->
+    <div id="pageFade" style="position:fixed;inset:0;background:#000;z-index:99999;pointer-events:none;"></div>
+    <!-- Logo splash (index → fullscreen) -->
+    <div id="logoSplash" style="display:none;position:fixed;inset:0;background:#000;z-index:99998;align-items:center;justify-content:center;">
+        <img src="logo.png" alt="Eclipse-7" style="max-width:320px;max-height:320px;object-fit:contain;filter:drop-shadow(0 0 30px rgba(0,212,255,0.6));">
+    </div>
+    
+
+    <script>
+        (function () {
+            try {
+                if (!sessionStorage.getItem('sagile_intro_done')) {
+                    window.location.replace('intro.html');
+                }
+            } catch (e) {}
+        })();
+    </script>
+    <div id="sagileBootFade" class="sagile-boot-fade sagile-boot-fade--hidden" hidden aria-hidden="true"></div>
+    <script>
+        (function () {
+            try {
+                if (!sessionStorage.getItem('sagile_fade_in_next')) return;
+                sessionStorage.removeItem('sagile_fade_in_next');
+                function runFadeIn() {
+                    var el = document.getElementById('sagileBootFade');
+                    if (!el) return;
+                    el.hidden = false;
+                    el.setAttribute('aria-hidden', 'false');
+                    el.classList.remove('sagile-boot-fade--hidden');
+                    requestAnimationFrame(function () {
+                        requestAnimationFrame(function () {
+                            el.classList.add('sagile-boot-fade--hidden');
+                            el.addEventListener(
+                                'transitionend',
+                                function onEnd() {
+                                    el.removeEventListener('transitionend', onEnd);
+                                    el.hidden = true;
+                                    el.setAttribute('aria-hidden', 'true');
+                                },
+                                { once: true }
+                            );
+                        });
+                    });
+                }
+                if (document.readyState === 'loading') {
+                    document.addEventListener('DOMContentLoaded', runFadeIn);
+                } else {
+                    runFadeIn();
+                }
+            } catch (e) {}
+        })();
+    </script>
+    <!-- BGM -->
+    <audio id="bgm" src="bgmsc1.mp3" loop autoplay style="display:none;"></audio>
+
+    <!-- Background Stars Animation -->
+    <div class="stars-background"></div>
+
+    <!-- Navigation Bar -->
+    <nav class="navbar">
+        <div class="navbar-container">
+            <!-- Logo -->
+            <div class="navbar-logo">
+                <span class="logo-text">ECLIPSE-7</span>
+            </div>
+
+            <!-- Menu Items -->
+            <ul class="navbar-menu">
+                <li class="menu-item-wrapper">
+                    <button class="nav-btn" onclick="goToHome()"><i class="lucide lucide-home"></i><span class="nav-label">Início</span></button>
+                </li>
+                <li class="menu-item-wrapper">
+                    <button class="nav-btn active" data-section="sistema" onclick="showSection('sistema')"><i class="lucide lucide-monitor"></i><span class="nav-label">Sistema</span></button>
+                    <div class="dropdown-menu">
+                        <a href="#" class="dropdown-item" onclick="document.getElementById('openGameInput').click()"><i class="lucide lucide-gamepad2"></i> Abrir Jogo</a>
+                        <a href="#" class="dropdown-item" onclick="document.getElementById('openIsoInput').click()"><i class="lucide lucide-disc"></i> Abrir Disco ISO</a>
+                        <a href="#" class="dropdown-item" onclick="navigateWithLogo('fullscreen.html')">
+                            <i class="lucide lucide-crosshair"></i> Full Gaming
+                        </a>
+                        <a href="#" class="dropdown-item"><i class="lucide lucide-pause"></i> Pausar</a>
+                        <a href="#" class="dropdown-item"><i class="lucide lucide-save"></i> Salvar Estado</a>
+                        <a href="#" class="dropdown-item" onclick="openControlModal()"><i class="lucide lucide-gamepad2"></i> Mudar de Controle</a>
+                        <a href="#" class="dropdown-item" onclick="openCaptureModal()"><i class="lucide lucide-camera-video"></i> Captura de Video</a>
+                        <a href="#" class="dropdown-item" onclick="showSection('configuracoes')"><i class="lucide lucide-settings"></i> Configurações Gerais</a>
+                        <a href="#" class="dropdown-item" onclick="exitApplication()"><i class="lucide lucide-log-out"></i> Sair</a>
+                    </div>
+                </li>
+                <li class="menu-item-wrapper">
+                    <button class="nav-btn" data-section="configuracoes" onclick="showSection('configuracoes')"><i class="lucide lucide-settings"></i><span class="nav-label">Configurações</span></button>
+                    <div class="dropdown-menu">
+                        <a href="#" class="dropdown-item" onclick="openGraficosModal()"><i class="lucide lucide-palette"></i> Gráficos</a>
+                        <a href="#" class="dropdown-item" onclick="openBiosModal()"><i class="lucide lucide-save"></i> BIOS</a>
+                        <a href="#" class="dropdown-item" onclick="openControleModal()"><i class="lucide lucide-gamepad2"></i> Controle</a>
+                        <a href="#" class="dropdown-item" onclick="openAudioModal()"><i class="lucide lucide-volume-2"></i> Áudio</a>
+                        <a href="#" class="dropdown-item" onclick="openPastaJogosModal()"><i class="lucide lucide-folder"></i> Pasta de Jogos</a>
+                        <a href="#" class="dropdown-item" onclick="openBibliotecaModal()"><i class="lucide lucide-book-open"></i> Biblioteca</a>
+                        <a href="#" class="dropdown-item" onclick="openConquistasModal()"><i class="lucide lucide-trophy"></i> Conquistas</a>
+                        <a href="#" class="dropdown-item" onclick="openCartoesMemoriaModal()"><i class="lucide lucide-credit-card"></i> Cartões de Memória</a>
+                        <a href="#" class="dropdown-item" onclick="openOnlineModal()"><i class="lucide lucide-globe"></i> Online</a>
+                        <a href="#" class="dropdown-item" onclick="openAtalhosModal()"><i class="lucide lucide-keyboard"></i> Atalhos</a>
+                    </div>
+                </li>
+                <li class="menu-item-wrapper">
+                    <button class="nav-btn" data-section="ferramentas"><i class="lucide lucide-wrench"></i><span class="nav-label">Ferramentas</span></button>
+                    <div class="dropdown-menu">
+                        <a href="#" class="dropdown-item" onclick="openEditorConfigModal()"><i class="lucide lucide-edit"></i> Editor de Config</a>
+                        <a href="#" class="dropdown-item" onclick="openTesteControleModal()"><i class="lucide lucide-beaker"></i> Teste de Controle</a>
+                        <a href="#" class="dropdown-item" onclick="openBaixarCapasModal()"><i class="lucide lucide-image"></i> Baixar Capas</a>
+                        <a href="#" class="dropdown-item" onclick="openPatchesModal()"><i class="lucide lucide-shuffle"></i> Patches</a>
+                        <a href="#" class="dropdown-item" onclick="openTrapacasModal()"><i class="lucide lucide-target"></i> Trapaças</a>
+                        <a href="#" class="dropdown-item" onclick="openPluginsModal()"><i class="lucide lucide-puzzle"></i> Plugins</a>
+                        <a href="#" class="dropdown-item" onclick="openGravacaoModal()"><i class="lucide lucide-film"></i> Gravação</a>
+                        <a href="#" class="dropdown-item" onclick="openAtualizacoesModal()"><i class="lucide lucide-refresh-cw"></i> Atualizações</a>
+                        <a href="#" class="dropdown-item" onclick="openExtenssoesModal()"><i class="lucide lucide-puzzle"></i> Extensões</a>
+                    </div>
+                </li>
+                <li class="menu-item-wrapper">
+                    <button class="nav-btn" data-section="jogos" onclick="showSection('jogos')"><i class="lucide lucide-gamepad2"></i><span class="nav-label">Jogos</span></button>
+                    <div class="dropdown-menu">
+                        <a href="#" class="dropdown-item" onclick="openLojaModal()"><i class="lucide lucide-shopping-cart"></i> Loja</a>
+                        <a href="#" class="dropdown-item" onclick="openScreenshotsModal()"><i class="lucide lucide-camera"></i> Screenshots</a>
+                        <a href="#" class="dropdown-item" onclick="openAtivarCodigoModal()"><i class="lucide lucide-gift"></i> Ativar um Código de Jogo</a>
+                        <a href="#" class="dropdown-item" onclick="openAdicionarJogoModal()"><i class="lucide lucide-plus"></i> Adicionar Jogo Manualmente</a>
+                        <a href="#" class="dropdown-item" onclick="openMetadadosModal()"><i class="lucide lucide-clipboard"></i> Gerenciar Metadados</a>
+                    </div>
+                </li>
+            </ul>
+
+            <!-- User Profile -->
+            <div class="header-icons">
+                <div class="user-avatar-container" onclick="toggleProfileDropdown()">
+                    <img src="https://mir-s3-cdn-cf.behance.net/projects/404/88290a147473651.Y3JvcCwyOTAwLDIyNjgsMCwzMzc.jpg" alt="User Avatar" class="user-avatar">
+                    <div id="navUsernameBelow" style="font-size:11px;font-weight:700;color:var(--text-primary);text-align:center;letter-spacing:1px;margin-top:3px;">RODRIGO</div>
+                    <div class="profile-dropdown" id="profileDropdown">
+                        <a href="#" class="dropdown-item" onclick="editProfile(event)"><i class="lucide lucide-edit"></i> Editar Perfil</a>
+                        <a href="#" class="dropdown-item" onclick="editStatus(event)"><i class="lucide lucide-smile"></i> Editar Status</a>
+                        <a href="#" class="dropdown-item" onclick="manageDevices(event)"><i class="lucide lucide-smartphone"></i> Dispositivos</a>
+                        <div class="separator"></div>
+                        <a href="#" class="dropdown-item toggle-item" onclick="toggleDiscordPresence(event)"><i class="lucide lucide-radio"></i> Discord Rich Presence: <span class="toggle-state">ON</span></a>
+                    </div>
+                </div>
+                <div class="header-icon" onclick="openFriendsModal()">
+                    <i class="lucide lucide-users"></i>
+                </div>
+                <div class="header-icon" onclick="openScreenshotsModal()">
+                    <i class="lucide lucide-camera"></i>
+                </div>
+                <div class="exit-btn" onclick="exitApplication()">
+                    <i class="lucide lucide-log-out"></i>
+                </div>
+                <div class="header-icon" onclick="openNotifBox()">
+                    <i class="lucide lucide-bell"></i>
+                </div>
+            </div>
+                <div class="user-data">
+                    <span class="username" id="usernameDisplay">RODRIGO</span>
+                    <div class="user-status-container">
+                        <span class="user-status" id="userStatusText">Online</span>
+                        <span class="user-current-game" id="userCurrentGame" style="display: none;">Jogando: <span id="currentGameName">-</span></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Modal Screenshots -->
+    <div id="screenshotsModal" class="modal-overlay">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h2><i class="lucide lucide-camera"></i> Screenshots</h2>
+                <span class="modal-close" onclick="closeScreenshotsModal()">×</span>
+            </div>
+            <div class="modal-body">
+                <div class="screenshot-info">
+                    <p style="margin-bottom: 10px; font-weight: 600; color: var(--text-primary);">Tecla de atalho: F10</p>
+                    <p style="margin-bottom: 20px; color: var(--text-secondary); font-size: 14px;">Pressione F10 para capturar uma screenshot. As imagens são salvas automaticamente na galeria.</p>
+                </div>
+                <div class="screenshot-gallery" id="screenshotGallery">
+                    <div class="gallery-empty">
+                        <i class="lucide lucide-camera" style="font-size: 48px; color: var(--neon-blue); margin-bottom: 10px;"></i>
+                        <p>Nenhuma screenshot ainda</p>
+                        <p style="font-size: 12px; color: var(--text-secondary);">Pressione F10 para capturar sua primeira imagem</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Sistema Section -->
+        <section id="sistema" class="content-section active">
+            <div class="section-title">Sistema</div>
+            <div class="whats-new-dashboard">
+                <h2 class="whats-new-title">O que há de novo
+                    <button onclick="clearCarouselGames()" title="Remover jogos adicionados" style="background:none;border:none;color:rgba(255,255,255,0.35);font-size:16px;cursor:pointer;vertical-align:middle;margin-left:8px;transition:color 0.2s;" onmouseover="this.style.color='#ff006e'" onmouseout="this.style.color='rgba(255,255,255,0.35)'">✕</button>
+                    <span class="filter-dropdown-wrap" style="display:inline-block;">
+                        <button class="filter-icon-btn" id="carouselFilterBtn" title="Filtrar" onclick="toggleFilterPanel('carouselFilter',this)">⚙</button>
+                        <div class="filter-dropdown-panel" id="carouselFilter">
+                            <label>Buscar por nome</label>
+                            <input type="text" id="carouselFilterName" placeholder="Nome do jogo..." oninput="applyCarouselFilter()">
+                            <label>Categoria</label>
+                            <select id="carouselFilterCat" onchange="applyCarouselFilter()">
+                                <option value="">Todas</option>
+                                <option value="premium">Premium</option>
+                                <option value="gratuito">Gratuito</option>
+                                <option value="demo">Demo</option>
+                            </select>
+                            <label>Plataforma</label>
+                            <select id="carouselFilterPlat" onchange="applyCarouselFilter()">
+                                <option value="">Todas</option>
+                                <option value="ps2">PlayStation 2</option>
+                                <option value="ps1">PlayStation 1</option>
+                                <option value="pc">PC</option>
+                                <option value="xbox">Xbox</option>
+                            </select>
+                        </div>
+                    </span>
+                </h2>
+                <div class="cover-carousel cover-carousel-single" id="sistemaCoverCarousel" role="list">
+                    <button type="button" class="cover-tile cover-tile-store focused" title="PlayStation Store" data-game="PlayStation Store" role="listitem">
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/0/00/PlayStation_logo.svg/200px-PlayStation_logo.svg.png" alt="">
+                    </button>
+                    <button type="button" class="cover-tile cover-tile-add" title="Adicionar jogo manualmente" aria-label="Adicionar jogo manualmente" role="listitem" data-action="add-game" onclick="openAdicionarJogoModal()">
+                        <span class="cover-add-icon">+</span>
+                    </button>
+                </div>
+            </div>
+            <div class="home-app-library-wrap">
+                <h2 class="whats-new-title home-app-library-heading">Biblioteca (escaneada)
+                    <button onclick="clearScannedLibrary()" title="Limpar biblioteca escaneada" style="background:none;border:none;color:rgba(255,255,255,0.35);font-size:16px;cursor:pointer;vertical-align:middle;margin-left:8px;transition:color 0.2s;" onmouseover="this.style.color='#ff006e'" onmouseout="this.style.color='rgba(255,255,255,0.35)'">✕</button>
+                    <span class="filter-dropdown-wrap" style="display:inline-block;">
+                        <button class="filter-icon-btn" id="libFilterBtn" title="Filtrar" onclick="toggleFilterPanel('libFilter',this)">⚙</button>
+                        <div class="filter-dropdown-panel" id="libFilter">
+                            <label>Buscar por nome</label>
+                            <input type="text" id="libFilterName" placeholder="Nome do jogo..." oninput="applyLibFilter()">
+                            <label>Categoria</label>
+                            <select id="libFilterCat" onchange="applyLibFilter()">
+                                <option value="">Todas</option>
+                                <option value="premium">Premium</option>
+                                <option value="gratuito">Gratuito</option>
+                                <option value="demo">Demo</option>
+                            </select>
+                            <label>Plataforma</label>
+                            <select id="libFilterPlat" onchange="applyLibFilter()">
+                                <option value="">Todas</option>
+                                <option value="ps2">PlayStation 2</option>
+                                <option value="ps1">PlayStation 1</option>
+                                <option value="pc">PC</option>
+                                <option value="xbox">Xbox</option>
+                            </select>
+                        </div>
+                    </span>
+                </h2>
+                <div id="homeAppLibraryGrid" class="home-app-library-grid" role="list" aria-live="polite"></div>
+                <p id="homeAppLibraryEmpty" class="home-app-library-empty-msg" hidden>Nenhum jogo na biblioteca</p>
+            </div>
+
+            <!-- Seção Dados de Progresso -->
+            <div class="progress-section" id="progressSection">
+                <h2 class="progress-section-title">Dados de progresso
+                    <button class="btn-cancel" onclick="confirmResetGameData()" style="font-size:11px;padding:4px 12px;margin-left:12px;vertical-align:middle;">Resetar dados</button>
+                </h2>
+                <div class="progress-cards" id="progressCards">
+                    <div class="progress-card">
+                        <div class="progress-card-label">Jogo mais jogado</div>
+                        <div class="progress-card-value" id="progressMostPlayed">—</div>
+                    </div>
+                    <div class="progress-card">
+                        <div class="progress-card-label">Total de conquistas</div>
+                        <div class="progress-card-value" id="progressTotalAchievements">0</div>
+                    </div>
+                </div>
+                <div class="progress-games-list" id="progressGamesList"></div>
+            </div>
+        </section>
+
+        <!-- Configurações Section -->
+        <section id="configuracoes" class="content-section">
+            <div class="section-title">Configurações</div>
+            <div class="settings-panel">
+                <div class="settings-item">
+                    <label>Tema:</label>
+                    <select id="themeSelect" onchange="applyTheme(this.value)">
+                        <option value="escuro" selected>Escuro</option>
+                        <option value="claro">Claro</option>
+                    </select>
+                </div>
+                <div class="settings-item">
+                    <label>Qualidade Gráfica:</label>
+                    <select id="graphicsQualitySelect">
+                        <option value="baixa">Baixa</option>
+                        <option value="media" selected>Média</option>
+                        <option value="alta">Alta</option>
+                    </select>
+                </div>
+                <div class="settings-item">
+                    <label>Resolução:</label>
+                    <select id="resolutionSelect">
+                        <option value="640x480" selected>640x480</option>
+                        <option value="800x600">800x600</option>
+                        <option value="1024x768">1024x768</option>
+                    </select>
+                </div>
+                <div class="settings-item checkbox">
+                    <input type="checkbox" id="fullscreen" checked>
+                    <label for="fullscreen">Fullscreen</label>
+                </div>
+                <div class="settings-section">
+                    <h3 style="margin-bottom: 15px; color: var(--neon-blue);">Controladores</h3>
+                    <div class="settings-item">
+                        <label>Estilo do Controle:</label>
+                        <div style="display: flex; gap: 20px; margin-top: 10px;">
+                            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                                <input type="radio" name="controllerStyle" value="playstation" checked>
+                                <span>Estilo PlayStation</span>
+                            </label>
+                            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                                <input type="radio" name="controllerStyle" value="xbox">
+                                <span>Estilo Xbox</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                <div class="settings-item">
+                    <label for="raUsernameInput">RetroAchievements — usuário</label>
+                    <input type="text" id="raUsernameInput" placeholder="Seu usuário no retroachievements.org" autocomplete="username">
+                </div>
+                <div class="settings-item">
+                    <label for="raApiKeyInput">RetroAchievements — Web API Key</label>
+                    <input type="password" id="raApiKeyInput" placeholder="Chave em Controlpanel » Keys" autocomplete="current-password">
+                </div>
+                <p style="font-size: 12px; color: var(--text-secondary); margin: -6px 0 8px;">
+                    <a href="https://retroachievements.org/controlpanel.php" target="_blank" rel="noopener noreferrer">Obter chave</a> — usada para capas oficiais (PS2) e conquistas reais no menu Conquistas.
+                </p>
+                <div class="settings-actions">
+                    <button class="btn-save" id="saveSettingsBtn" onclick="saveSettings()"><i class="lucide lucide-save"></i> Salvar Configurações</button>
+                    <span class="save-hint" id="settingsSaveHint"></span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Ferramentas Section -->
+        <section id="ferramentas" class="content-section">
+            <div class="section-title">Ferramentas</div>
+            <div class="tools-grid">
+                <div class="tool-card">
+                    <div class="tool-icon"><i class="lucide lucide-wrench"></i></div>
+                    <h3>Configurador</h3>
+                </div>
+                <div class="tool-card">
+                    <div class="tool-icon"><i class="lucide lucide-folder"></i></div>
+                    <h3>Gerenciador de Arquivos</h3>
+                </div>
+                <div class="tool-card">
+                    <div class="tool-icon"><i class="lucide lucide-bar-chart-2"></i></div>
+                    <h3>Monitor de Performance</h3>
+                </div>
+                <div class="tool-card">
+                    <div class="tool-icon"><i class="lucide lucide-gamepad-2"></i></div>
+                    <h3>Mapeador de Controle</h3>
+                </div>
+            </div>
+        </section>
+
+        <!-- Jogos Section -->
+        <section id="jogos" class="content-section">
+            <div class="section-title">Meus Jogos</div>
+            <div id="jogosBiblioteca" class="games-list-box">Biblioteca vazia. Adicione jogos manualmente ou importe pela pasta de jogos.</div>
+        </section>
+
+        <!-- File Inputs -->
+        <input type="file" id="openGameInput" accept="*/*" style="display: none;">
+        <input type="file" id="openIsoInput" accept=".iso,.bin,.cue" style="display: none;">
+
+        <!-- Modal Editar Perfil -->
+        <div id="editProfileModal" class="modal-overlay">
+            <div class="modal-box">
+                <div class="modal-header">
+                    <h2><i class="lucide lucide-edit"></i> Editar Perfil</h2>
+                    <span class="modal-close" onclick="closeEditProfileModal()">✕</span>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group edit-profile-avatar-block">
+                        <label>Foto do perfil</label>
+                        <p class="edit-profile-avatar-hint">Imagem em uso hoje (altere escolhendo outra foto no explorador).</p>
+                        <div class="edit-profile-avatar-row">
+                            <img id="editProfileAvatarPreview" class="edit-profile-avatar-preview" src="" alt="Sua foto de perfil" width="120" height="120">
+                            <div class="edit-profile-avatar-actions">
+                                <input type="file" id="editProfileAvatarInput" accept="image/*" hidden>
+                                <button type="button" class="btn-save" id="editProfileAvatarBtn">Escolher foto…</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Nome:</label>
+                        <input type="text" id="profileName" placeholder="Digite seu nome" value="User">
+                    </div>
+                    <div class="form-group">
+                        <label>Pronome:</label>
+                        <select id="profilePronoun">
+                            <option value="">Selecione um pronome</option>
+                            <option value="ele">Ele/Dele</option>
+                            <option value="ela">Ela/Dela</option>
+                            <option value="eles">Eles/Deles</option>
+                            <option value="qualquer">Qualquer um</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Tag Gamer:</label>
+                        <select id="profileGameTag">
+                            <option value="">Sem jogo selecionado</option>
+                            <option value="re4">Resident Evil 4</option>
+                            <option value="gta">GTA San Andreas</option>
+                            <option value="mj">Michael Jackson: The Experience</option>
+                            <option value="dc">Dino Crisis</option>
+                        </select>
+                    </div>
+                    <div class="modal-actions">
+                        <button class="btn-save" onclick="saveProfile()"><i class="lucide lucide-save"></i> Salvar</button>
+                        <button class="btn-cancel" onclick="closeEditProfileModal()">Cancelar</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Editar Status -->
+        <div id="editStatusModal" class="modal-overlay">
+            <div class="modal-box">
+                <div class="modal-header">
+                    <h2><i class="lucide lucide-smile"></i> Editar Status</h2>
+                    <span class="modal-close" onclick="closeEditStatusModal()">✕</span>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group">
+                        <textarea id="statusText" placeholder="Pense em algo magnifico..." maxlength="150"></textarea>
+                        <div class="char-counter"><span id="charCount">0</span>/150</div>
+                    </div>
+                    <div class="modal-actions">
+                        <button class="btn-save" onclick="saveStatus()"><i class="lucide lucide-save"></i> Salvar</button>
+                        <button class="btn-cancel" onclick="closeEditStatusModal()">Cancelar</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Dispositivos -->
+        <div id="devicesModal" class="modal-overlay">
+            <div class="modal-box">
+                <div class="modal-header">
+                    <h2><i class="lucide lucide-smartphone"></i> Dispositivos</h2>
+                    <span class="modal-close" onclick="closeDevicesModal()">✕</span>
+                </div>
+                <div class="modal-body">
+                    <div class="devices-list">
+                        <div class="device-item">
+                            <div class="device-icon">💻</div>
+                            <div class="device-info">
+                                <div class="device-name">PC - Windows</div>
+                                <div class="device-status">Ativo agora</div>
+                            </div>
+                        </div>
+                        <div class="device-item">
+                            <div class="device-icon">📱</div>
+                            <div class="device-info">
+                                <div class="device-name">Celular - Android</div>
+                                <div class="device-status">Ativo 2 horas atrás</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Amigos -->
+        <div id="friendsModal" class="modal-overlay">
+            <div class="modal-box">
+                <div class="modal-header">
+                    <h2><i class="lucide lucide-users"></i> Amigos</h2>
+                    <span class="modal-close" onclick="closeFriendsModal()">×</span>
+                </div>
+                <div class="modal-body">
+                    <div class="friends-add-section">
+                        <p style="margin-bottom: 10px; font-weight: 600; color: var(--text-primary);">Adicionar amigos</p>
+                        <div style="display: flex; gap: 10px; margin-bottom: 20px;">
+                            <input type="text" id="friendCodeInput" placeholder="Digite o código do amigo" style="flex: 1; padding: 8px 12px; border: 1px solid var(--neon-blue); border-radius: 4px; background: rgba(26, 31, 58, 0.8); color: var(--text-primary);">
+                            <button class="btn-save" onclick="addFriendByCode()" style="padding: 8px 16px;">Adicionar</button>
+                        </div>
+                        <div style="margin-bottom: 20px; padding: 10px; background: rgba(0, 212, 255, 0.1); border: 1px solid var(--neon-blue); border-radius: 4px;">
+                            <p style="font-weight: 600; margin-bottom: 5px;">Seu código de amigo:</p>
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                <span id="userFriendCode" style="font-family: monospace; font-size: 14px; color: var(--neon-blue);">E7-XXXX-XXXX</span>
+                                <button class="btn-save" onclick="copyFriendCode()" style="padding: 4px 8px; font-size: 12px;">Copiar</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="friends-tabs">
+                        <button class="friend-tab active" onclick="switchFriendsTab('online')">Online</button>
+                        <div class="tab-divider"></div>
+                        <button class="friend-tab" onclick="switchFriendsTab('all')">Todos</button>
+                        <div class="tab-divider"></div>
+                        <button class="friend-tab" onclick="switchFriendsTab('requests')">Solicitações</button>
+                    </div>
+                    <div class="friends-list">
+                        <div class="friends-empty" id="friendsCount">0 amigos</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal de Controle -->
+        <div id="controlModal" class="modal-overlay">
+            <div class="modal-box">
+                <div class="modal-header">
+                    <h2>Seleção de Controle</h2>
+                    <span class="modal-close" onclick="closeControlModal()">✕</span>
+                </div>
+                <div class="modal-body">
+                    <div class="control-option" onclick="selectControl('gamepad')">
+                        <div class="control-indicator" id="indicator-gamepad"></div>
+                        <div class="control-label"><i class="lucide lucide-gamepad-2"></i> Jogar com Controle</div>
+                    </div>
+                    <div class="control-option" onclick="selectControl('keyboard')">
+                        <div class="control-indicator" id="indicator-keyboard"></div>
+                        <div class="control-label"><i class="lucide lucide-keyboard"></i> Jogar com Teclado e Mouse</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal de Captura de Vídeo -->
+        <div id="captureModal" class="modal-overlay">
+            <div class="modal-box capture-modal">
+                <div class="modal-header">
+                    <h2>🎥 Captura de Vídeo</h2>
+                    <span class="modal-close" onclick="closeCaptureModal()">✕</span>
+                </div>
+                <div class="modal-body">
+                    <div class="capture-controls">
+                        <div class="capture-group">
+                            <label>Resolução:</label>
+                            <select id="captureResolution">
+                                <option>1920x1080 60FPS</option>
+                                <option selected>1280x720 60FPS</option>
+                                <option>1280x720 30FPS</option>
+                                <option>1024x576 60FPS</option>
+                            </select>
+                        </div>
+                        <div class="capture-group">
+                            <label>Bitrate:</label>
+                            <select id="captureBitrate">
+                                <option>8000 kbps</option>
+                                <option selected>5000 kbps</option>
+                                <option>3000 kbps</option>
+                                <option>2000 kbps</option>
+                            </select>
+                        </div>
+                        <div class="capture-group">
+                            <label>Áudio:</label>
+                            <div class="audio-controls">
+                                <input type="checkbox" id="captureAudio" checked>
+                                <label for="captureAudio" class="inline">Capturar Áudio</label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="capture-actions">
+                        <button class="btn-record" id="recordBtn" onclick="toggleRecording()">
+                            <i class="lucide lucide-circle" style="color: #ff006e; animation: pulse 0.5s infinite;"></i> Iniciar Gravação
+                        </button>
+                        <button class="btn-cancel" onclick="closeCaptureModal()">Cancelar</button>
+                    </div>
+                    <div class="recording-status" id="recordingStatus" style="display: none;">
+                        <i class="lucide lucide-circle" style="color: #ff006e; animation: pulse 0.5s infinite;"></i> Gravando... <span id="recordingTime">00:00</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== FERRAMENTAS - MODAIS ===== -->
+
+        <!-- Modal Editor de Config -->
+        <div id="editorConfigModal" class="modal-overlay">
+            <div class="modal-box">
+                <div class="modal-header">
+                    <h2><i class="lucide lucide-edit"></i> Editor de Config</h2>
+                    <span class="modal-close" onclick="closeEditorConfigModal()">✕</span>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label>Configurações do Jogo:</label>
+                        <textarea id="configText" placeholder="Edite as configurações aqui..." style="min-height: 200px; width: 100%; padding: 10px; border: 1px solid rgba(0, 212, 255, 0.3); border-radius: 4px; background: rgba(10, 14, 39, 0.8); color: #fff; font-family: 'Courier New';"></textarea>
+                    </div>
+                    <div class="modal-actions">
+                        <button class="btn-save" onclick="saveConfigFile()"><i class="lucide lucide-save"></i> Salvar</button>
+                        <button class="btn-cancel" onclick="closeEditorConfigModal()">Cancelar</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Teste de Controle -->
+        <div id="testeControleModal" class="modal-overlay">
+            <div class="modal-box" style="max-width:520px;">
+                <div class="modal-header">
+                    <h2><i class="lucide lucide-beaker"></i> Teste de Controle</h2>
+                    <span class="modal-close" onclick="closeTesteControleModal()">✕</span>
+                </div>
+                <div class="modal-body" style="text-align:center;">
+                    <p style="color:var(--text-secondary);margin-bottom:16px;font-size:13px;">Conecte um controle e pressione qualquer botão para ver a reação.</p>
+                    <div style="display:flex;gap:8px;justify-content:center;margin-bottom:14px;">
+                        <button class="btn-save" style="font-size:12px;padding:6px 14px;" onclick="toggleCtrlCustomize()">🎛 Personalizar posição</button>
+                    </div>
+                    <div id="ctrlCustomizeHint" style="display:none;font-size:11px;color:var(--text-secondary);margin-bottom:8px;">Arraste os indicadores para reposicioná-los.</div>
+                    <div class="controller-test-wrap" id="ctrlTestWrap">
+                        <img src="https://us.aimcontrollers.com/wp-content/uploads/2023/10/XBOX-DEFAULT_WHITE_FRONT_PANEL.png"
+                             alt="Xbox Controller" id="ctrlTestImg">
+                        <!-- 13 indicadores: LT, RT, LB, RB, A, B, X, Y, D-pad(1 indicador), LS, RS, Start, Back -->
+                        <span class="ctrl-indicator" id="ci-lt"    data-label="LT"     style="top:7%;   left:17%;"></span>
+                        <span class="ctrl-indicator" id="ci-rt"    data-label="RT"     style="top:7%;   right:16%;"></span>
+                        <span class="ctrl-indicator" id="ci-lb"    data-label="LB"     style="top:19%;  left:20%;"></span>
+                        <span class="ctrl-indicator" id="ci-rb"    data-label="RB"     style="top:19%;  right:19%;"></span>
+                        <span class="ctrl-indicator" id="ci-a"     data-label="A"      style="top:61%;  right:19%;"></span>
+                        <span class="ctrl-indicator" id="ci-b"     data-label="B"      style="top:49%;  right:13%;"></span>
+                        <span class="ctrl-indicator" id="ci-x"     data-label="X"      style="top:49%;  right:25%;"></span>
+                        <span class="ctrl-indicator" id="ci-y"     data-label="Y"      style="top:37%;  right:19%;"></span>
+                        <span class="ctrl-indicator" id="ci-dpad"  data-label="D-pad"  style="top:60%;  left:34%;"></span>
+                        <span class="ctrl-indicator" id="ci-ls"    data-label="LS"     style="top:47%;  left:25%;"></span>
+                        <span class="ctrl-indicator" id="ci-rs"    data-label="RS"     style="top:61%;  right:27%;"></span>
+                        <span class="ctrl-indicator" id="ci-start" data-label="Start"  style="top:41%;  right:37%;"></span>
+                        <span class="ctrl-indicator" id="ci-back"  data-label="Back"   style="top:41%;  left:37%;"></span>
+                    </div>
+                    <p id="ctrlTestStatus" style="margin-top:14px;color:var(--text-secondary);font-size:13px;">Nenhum controle detectado</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Baixar Capas -->
+        <!-- Modal Baixar Capas -->
+        <div id="baixarCapasModal" class="modal-overlay">
+            <div class="modal-box modal-large">
+                <div class="modal-header">
+                    <h2><i class="lucide lucide-image"></i> Baixar Capas</h2>
+                    <span class="modal-close" onclick="closeBaixarCapasModal()">&#x2715;</span>
+                </div>
+                <div class="modal-body" style="max-height:520px;overflow-y:auto;">
+                    <div style="margin-bottom:18px;padding:16px;border:1px solid rgba(0,212,255,0.3);border-radius:8px;">
+                        <h3 style="font-size:14px;font-weight:700;color:var(--neon-blue);margin-bottom:12px;">&#x2B07; Download automático por plataforma</h3>
+                        <div class="form-group" style="margin-bottom:10px;">
+                            <label style="font-size:12px;color:var(--text-secondary);margin-bottom:6px;display:block;">Plataforma</label>
+                            <select id="coversPlatformSelect" style="width:100%;padding:9px 12px;background:rgba(10,14,39,0.8);border:1px solid rgba(0,212,255,0.3);border-radius:6px;color:#fff;font-size:13px;" onchange="onCoversPlatformChange()">
+                                <option value="pc">PC (.exe)</option>
+                                <option value="ps2">PS2 / PCSX2 (.iso, .bin, .chd)</option>
+                                <option value="ps1">PS1 / DuckStation (.iso, .bin, .cue)</option>
+                                <option value="gamecube">GameCube / Dolphin (.iso, .gcm)</option>
+                                <option value="wii">Wii / Dolphin (.iso, .wbfs)</option>
+                                <option value="gameboy">Game Boy (.gb, .gbc)</option>
+                                <option value="gba">GBA (.gba)</option>
+                                <option value="nds">Nintendo DS (.nds)</option>
+                            </select>
+                        </div>
+                        <div id="coversPlatformCount" style="font-size:12px;color:var(--text-secondary);margin-bottom:12px;"></div>
+                        <div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:12px;">
+                            <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;">
+                                <input type="radio" name="coversMode" value="missing" checked id="coversModeRadioMissing">
+                                Baixar apenas capas faltantes
+                            </label>
+                            <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;">
+                                <input type="radio" name="coversMode" value="all" id="coversModeRadioAll">
+                                Atualizar todas as capas
+                            </label>
+                        </div>
+                        <button class="btn-save" id="coversDownloadBtn" onclick="startCoversDownload()" style="width:100%;padding:11px;font-size:14px;">&#x2B07; Baixar capas</button>
+                        <div id="coversProgressWrap" style="display:none;margin-top:14px;">
+                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                                <span id="coversProgressLabel" style="font-size:13px;color:var(--text-secondary);">Baixando capas...</span>
+                                <span id="coversProgressCount" style="font-size:12px;color:var(--neon-blue);font-weight:700;">0/0</span>
+                            </div>
+                            <div style="width:100%;height:6px;background:rgba(0,212,255,0.12);border-radius:3px;overflow:hidden;">
+                                <div id="coversProgressBar" style="height:100%;width:0%;background:linear-gradient(90deg,var(--neon-blue),var(--neon-purple));border-radius:3px;transition:width 0.3s ease;"></div>
+                            </div>
+                            <div id="coversCurrentGame" style="font-size:11px;color:var(--text-secondary);margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
+                        </div>
+                        <div id="coversResult" style="display:none;margin-top:12px;padding:10px 12px;border-radius:6px;font-size:13px;"></div>
+                    </div>
+                    <div style="padding:14px;border:1px solid rgba(0,212,255,0.2);border-radius:8px;">
+                        <h3 style="font-size:13px;font-weight:700;color:var(--text-secondary);margin-bottom:10px;">Capa manual</h3>
+                        <input type="file" id="capeFileInput" accept="image/*" style="display:none;">
+                        <button class="btn-save" onclick="document.getElementById('capeFileInput').click()" style="width:100%;padding:9px;margin-bottom:8px;font-size:13px;"><i class="lucide lucide-folder"></i> Selecionar arquivo de imagem</button>
+                        <label style="display:block;font-size:12px;color:var(--text-secondary);margin-bottom:6px;">Ou cole o link da capa:</label>
+                        <input type="text" id="coverLinkInput" placeholder="https://..." style="width:100%;padding:8px 10px;border:1px solid rgba(0,212,255,0.25);border-radius:5px;background:rgba(10,14,39,0.8);color:#fff;font-size:13px;margin-bottom:8px;">
+                        <button class="btn-save" onclick="downloadCoverFromLink()" style="width:100%;padding:9px;font-size:13px;"><i class="lucide lucide-download"></i> Baixar do link</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Patches -->
+        <div id="patchesModal" class="modal-overlay">
+            <div class="modal-box modal-large">
+                <div class="modal-header">
+                    <h2><i class="lucide lucide-shuffle"></i> Coloque seu patch de jogo aqui</h2>
+                    <span class="modal-close" onclick="closePatchesModal()">✕</span>
+                </div>
+                <div class="modal-body" style="max-height: 400px; overflow-y: auto;">
+                    <div style="margin-bottom: 20px; padding: 15px; border: 1px solid rgba(139, 0, 255, 0.3); border-radius: 4px;">
+                        <label style="display: block; margin-bottom: 10px; font-weight: 600;">Colocar patch manualmente:</label>
+                        <textarea id="manualPatchText" placeholder="Cole o código do patch aqui..." style="width: 100%; min-height: 100px; padding: 10px; border: 1px solid rgba(139, 0, 255, 0.3); border-radius: 4px; background: rgba(10, 14, 39, 0.8); color: #fff; font-family: 'Courier New';"></textarea>
+                        <button class="btn-save" onclick="addManualPatch()" style="width: 100%; margin-top: 10px; padding: 10px;">➕ Adicionar Patch</button>
+                    </div>
+                    <div>
+                        <label style="display: block; margin-bottom: 10px; font-weight: 600;">Patches automáticos para cada jogo:</label>
+                        <div id="automaticPatches" style="display: grid; gap: 10px;">
+                            <div style="padding: 10px; background: rgba(139, 0, 255, 0.1); border: 1px solid rgba(139, 0, 255, 0.3); border-radius: 4px;">
+                                <div style="font-weight: 600;">Resident Evil 4</div>
+                                <small style="color: var(--text-secondary);">Patch v1.2 - Correções de bug</small>
+                                <button class="btn-save" onclick="applyPatch(this)" style="width: 100%; margin-top: 5px; padding: 5px; font-size: 11px;">✓ Aplicar</button>
+                            </div>
+                            <div style="padding: 10px; background: rgba(139, 0, 255, 0.1); border: 1px solid rgba(139, 0, 255, 0.3); border-radius: 4px;">
+                                <div style="font-weight: 600;">GTA San Andreas</div>
+                                <small style="color: var(--text-secondary);">Patch v2.5 - Melhorias de performance</small>
+                                <button class="btn-save" onclick="applyPatch(this)" style="width: 100%; margin-top: 5px; padding: 5px; font-size: 11px;">✓ Aplicar</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Screenshots -->
+        <div id="screenshotsModal" class="modal-overlay">
+            <div class="modal-box modal-large">
+                <div class="modal-header">
+                    <h2><i class="lucide lucide-camera"></i> Screenshots</h2>
+                    <span class="modal-close" onclick="closeScreenshotsModal()">×</span>
+                </div>
+                <div class="modal-body" style="max-height: 500px; overflow-y: auto;">
+                    <div style="margin-bottom: 20px; padding: 15px; border: 1px solid rgba(0, 212, 255, 0.3); border-radius: 4px;">
+                        <p style="font-weight: 600; margin-bottom: 10px;">Pressione F11 para capturar tela</p>
+                        <p style="font-size: 12px; color: var(--text-secondary);">Os screenshots são salvos na pasta do programa.</p>
+                    </div>
+                    <div id="screenshotsList" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 15px;">
+                        <!-- Screenshots will be loaded here -->
+                    </div>
+                    <div id="noScreenshotsMessage" style="text-align: center; padding: 40px; color: var(--text-secondary);">
+                        <i class="lucide lucide-camera" style="font-size: 48px; opacity: 0.5;"></i>
+                        <p style="margin-top: 15px;">Nenhum screenshot ainda. Pressione F11 para capturar!</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Trapaças -->
+        <div id="trapacasModal" class="modal-overlay">
+            <div class="modal-box">
+                <div class="modal-header">
+                    <h2><i class="lucide lucide-target"></i> Coloque sua trapaça aqui</h2>
+                    <span class="modal-close" onclick="closeTrapacasModal()">✕</span>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label>Código da trapaça:</label>
+                        <textarea id="cheatCodeText" placeholder="Digite o código da trapaça aqui..." style="width: 100%; min-height: 150px; padding: 10px; border: 1px solid rgba(255, 0, 110, 0.3); border-radius: 4px; background: rgba(10, 14, 39, 0.8); color: #fff; font-family: 'Courier New';"></textarea>
+                    </div>
+                    <div class="modal-actions">
+                        <button class="btn-save" onclick="applyCheat()">✓ Aplicar Trapaça</button>
+                        <button class="btn-cancel" onclick="closeTrapacasModal()">Cancelar</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Plugins (substitui Hacking de Speed no menu) -->
+        <div id="pluginsModal" class="modal-overlay">
+            <div class="modal-box" style="min-width:360px;max-width:480px;">
+                <div class="modal-header">
+                    <h2>🧩 Plugins de comunidade</h2>
+                    <span class="modal-close" onclick="closePluginsModal()">✕</span>
+                </div>
+                <div class="modal-body">
+                    <div id="pluginsList"></div>
+                    <div id="pluginsDevBtn" style="display:none;margin-top:10px;">
+                        <button class="btn-save" style="width:100%;" onclick="importPlugin()">+ Importar plugin</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Hacking de Speed -->
+        <div id="hackingSpeedModal" class="modal-overlay">
+            <div class="modal-box">
+                <div class="modal-header">
+                    <h2><i class="lucide lucide-zap"></i> Velocidade do emulador</h2>
+                    <span class="modal-close" onclick="closeHackingSpeedModal()">✕</span>
+                </div>
+                <div class="modal-body">
+                    <div style="text-align: center; padding: 20px;">
+                        <div style="margin-bottom: 20px;">
+                            <span id="speedValue" style="font-size: 24px; font-weight: bold; color: var(--neon-blue);">1.0x</span>
+                        </div>
+                        <input type="range" id="speedSlider" min="0.5" max="3" step="0.1" value="1" style="width: 100%; cursor: pointer;" oninput="updateEmulatorSpeed(this.value)">
+                        <div style="margin-top: 20px; font-size: 12px; color: var(--text-secondary);">
+                            <span>0.5x</span>
+                            <span style="float: right;">3.0x</span>
+                        </div>
+                    </div>
+                    <div class="modal-actions">
+                        <button class="btn-save" onclick="closeHackingSpeedModal()">✓ Confirmar</button>
+                        <button class="btn-cancel" onclick="resetEmulatorSpeed()">Resetar</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Atualizações -->
+        <!-- Modal Atualizações -->
+        <div id="atualizacoesModal" class="modal-overlay">
+            <div class="modal-box" style="min-width:420px;max-width:520px;">
+                <div class="modal-header">
+                    <h2><i class="lucide lucide-refresh-cw"></i> Atualizações</h2>
+                    <span class="modal-close" onclick="closeAtualizacoesModal()">&#x2715;</span>
+                </div>
+                <div class="modal-body" style="text-align:center;padding:28px 24px;">
+                    <div id="updaterIcon" style="font-size:40px;margin-bottom:14px;">🔄</div>
+                    <p id="updaterStatus" style="font-size:15px;font-weight:600;color:var(--text-primary);margin-bottom:8px;">Verificar atualizações</p>
+                    <p id="updaterSub" style="font-size:13px;color:var(--text-secondary);margin-bottom:20px;">Versão atual: <span id="updaterCurrentVersion">carregando...</span></p>
+
+                    <!-- Barra de progresso (oculta por padrão) -->
+                    <div id="updaterProgressWrap" style="display:none;margin-bottom:16px;">
+                        <div style="width:100%;height:6px;background:rgba(0,212,255,0.12);border-radius:3px;overflow:hidden;">
+                            <div id="updaterProgressBar" style="height:100%;width:0%;background:linear-gradient(90deg,var(--neon-blue),var(--neon-purple));border-radius:3px;transition:width 0.4s ease;"></div>
+                        </div>
+                        <p id="updaterProgressLabel" style="font-size:12px;color:var(--text-secondary);margin-top:6px;"></p>
+                    </div>
+
+                    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+                        <button class="btn-save" id="updaterCheckBtn" onclick="checkForUpdates()" style="padding:10px 22px;">🔍 Verificar agora</button>
+                        <button class="btn-save" id="updaterDownloadBtn" onclick="downloadUpdate()" style="display:none;padding:10px 22px;background:linear-gradient(135deg,#00ff88,#00cc6a);color:#000;">⬇ Baixar atualização</button>
+                        <button class="btn-save" id="updaterInstallBtn" onclick="installUpdate()" style="display:none;padding:10px 22px;background:linear-gradient(135deg,var(--neon-purple),#6600cc);">⚡ Instalar e reiniciar</button>
+                        <button class="btn-cancel" onclick="closeAtualizacoesModal()" style="padding:10px 22px;">Fechar</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Extensões -->
+        <div id="extensoesModal" class="modal-overlay">
+            <div class="modal-box">
+                <div class="modal-header">
+                    <h2><i class="lucide lucide-puzzle"></i> Extensões</h2>
+                    <span class="modal-close" onclick="closeExtenssoesModal()">✕</span>
+                </div>
+                <div class="modal-body" style="text-align: center; padding: 40px;">
+                    <div id="extensoesPanel" style="text-align: left; max-height: 62vh; overflow-y: auto;">
+                        <p style="text-align: center; color: var(--text-secondary); margin-bottom: 16px; font-size: 14px;">Vários emuladores podem usar a mesma extensão. Biblioteca e configurações são salvas automaticamente em JSON.</p>
+                        <h3 style="font-size: 15px; margin-bottom: 10px;">Emuladores cadastrados</h3>
+                        <ul id="extEmulatorsList" style="list-style: none; margin-bottom: 8px; max-height: 140px; overflow-y: auto; border: 1px solid rgba(0, 212, 255, 0.25); border-radius: 4px; padding: 8px; background: rgba(10, 14, 39, 0.5); font-size: 13px;"></ul>
+                        <div style="margin-bottom:16px;">
+                            <button type="button" class="btn-cancel" onclick="extRemoveSelectedEmulator()" style="width:100%;padding:8px;">🗑 Remover emulador selecionado</button>
+                        </div>
+                        <div class="form-group">
+                            <label>Nome do emulador</label>
+                            <input type="text" id="extEmuName" placeholder="Ex.: DuckStation" style="width: 100%; padding: 10px; border: 1px solid rgba(0, 212, 255, 0.3); border-radius: 4px; background: rgba(10, 14, 39, 0.8); color: #fff;">
+                        </div>
+                        <div class="form-group">
+                            <label>Executável</label>
+                            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                                <input type="text" id="extEmuExe" readonly placeholder="Caminho do .exe" style="flex: 1; min-width: 160px; padding: 10px; border: 1px solid rgba(0, 212, 255, 0.3); border-radius: 4px; background: rgba(10, 14, 39, 0.8); color: #fff;">
+                                <button type="button" class="btn-save" onclick="extPickEmulatorExe()" style="padding: 10px 14px;">Procurar…</button>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Extensões suportadas (separadas por vírgula)</label>
+                            <input type="text" id="extEmuExts" placeholder="iso, cue, chd, bin, img" style="width: 100%; padding: 10px; border: 1px solid rgba(0, 212, 255, 0.3); border-radius: 4px; background: rgba(10, 14, 39, 0.8); color: #fff;">
+                        </div>
+                        <div class="modal-actions" style="margin-bottom: 20px;">
+                            <button type="button" class="btn-save" onclick="extAddEmulator()"><i class="lucide lucide-plus"></i> Adicionar emulador</button>
+                        </div>
+                        <h3 style="font-size: 15px; margin-bottom: 10px;">Scanner de jogos / programas</h3>
+                        <div class="form-group">
+                            <label>Pasta para escanear</label>
+                            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                                <input type="text" id="extScanFolder" readonly placeholder="Selecione uma pasta" style="flex: 1; min-width: 160px; padding: 10px; border: 1px solid rgba(0, 212, 255, 0.3); border-radius: 4px; background: rgba(10, 14, 39, 0.8); color: #fff;">
+                                <button type="button" class="btn-save" onclick="extPickScanFolder()" style="padding: 10px 14px;">Escolher pasta</button>
+                                <button type="button" class="btn-save" onclick="extRunScan()" style="padding: 10px 14px;">Escanear</button>
+                            </div>
+                        </div>
+                        <p id="extScanStatus" style="font-size: 12px; color: var(--text-secondary); margin-bottom: 10px;"></p>
+                        <h3 style="font-size: 15px; margin-bottom: 10px;">Biblioteca (JSON)</h3>
+                        <ul id="extLibraryList" style="list-style: none; max-height: 180px; overflow-y: auto; border: 1px solid rgba(0, 212, 255, 0.25); border-radius: 4px; padding: 8px; background: rgba(10, 14, 39, 0.5); font-size: 12px;"></ul>
+
+                        <hr style="border-color:rgba(0,212,255,0.15);margin:20px 0;">
+                        <h3 style="font-size: 15px; margin-bottom: 6px;">Adicionar Programas / Jogos .exe</h3>
+                        <p style="font-size:12px;color:var(--text-secondary);margin-bottom:12px;">Escaneia uma pasta e adiciona todos os .exe encontrados à biblioteca.</p>
+                        <div class="form-group">
+                            <label>Pasta de programas</label>
+                            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                                <input type="text" id="extExeScanFolder" readonly placeholder="Selecione uma pasta" style="flex:1;min-width:160px;padding:10px;border:1px solid rgba(0,212,255,0.3);border-radius:4px;background:rgba(10,14,39,0.8);color:#fff;">
+                                <button type="button" class="btn-save" onclick="extPickExeFolder()" style="padding:10px 14px;">Escolher pasta</button>
+                                <button type="button" class="btn-save" onclick="extScanExeFolder()" style="padding:10px 14px;">Escanear .exe</button>
+                            </div>
+                        </div>
+                        <p id="extExeScanStatus" style="font-size:12px;color:var(--text-secondary);margin-bottom:10px;"></p>
+                        <ul id="extExeList" style="list-style:none;max-height:140px;overflow-y:auto;border:1px solid rgba(0,212,255,0.25);border-radius:4px;padding:8px;background:rgba(10,14,39,0.5);font-size:12px;"></ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Gravação -->
+        <div id="gravacaoModal" class="modal-overlay">
+            <div class="modal-box">
+                <div class="modal-header">
+                    <h2><i class="lucide lucide-film"></i> Gravação</h2>
+                    <span class="modal-close" onclick="closeGravacaoModal()">✕</span>
+                </div>
+                <div class="modal-body" style="text-align: center; padding: 40px;">
+                    <i class="lucide lucide-film" style="font-size: 32px; margin-bottom: 20px; display: block;"></i>
+                    <p style="font-size: 16px; font-weight: 600;">Não há nenhuma gravação no momento</p>
+                    <p style="color: var(--text-secondary); margin-top: 10px;">Comece a gravar seus melhores momentos!</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== JOGOS - MODAIS ===== -->
+
+        <!-- Modal Loja -->
+        <div id="lojaModal" class="modal-overlay">
+            <div class="modal-box modal-large">
+                <div class="modal-header">
+                    <h2><i class="lucide lucide-shopping-cart"></i> Loja</h2>
+                    <span class="modal-close" onclick="closeLojaModal()">✕</span>
+                </div>
+                <div class="modal-body" style="max-height: 500px; overflow-y: auto;">
+                    <div style="text-align: center; padding: 60px 20px;">
+                        <i class="lucide lucide-shopping-cart" style="font-size: 64px; opacity: 0.3; color: var(--text-secondary);"></i>
+                        <p style="margin-top: 20px; font-size: 18px; font-weight: 600; color: var(--text-secondary);">Nenhum jogo disponível na loja ainda</p>
+                        <p style="margin-top: 10px; font-size: 14px; color: var(--text-secondary); opacity: 0.7;">Volte mais tarde para novidades!</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Screenshots -->
+        <div id="screenshotsModal" class="modal-overlay">
+            <div class="modal-box modal-large">
+                <div class="modal-header">
+                    <h2><i class="lucide lucide-camera"></i> Screenshots</h2>
+                    <span class="modal-close" onclick="closeScreenshotsModal()">✕</span>
+                </div>
+                <div class="modal-body" style="text-align: center; padding: 40px;">
+                    <i class="lucide lucide-camera" style="font-size: 32px; margin-bottom: 20px; display: block;"></i>
+                    <p style="font-size: 16px; font-weight: 600;">Não há screenshots</p>
+                    <p style="color: var(--text-secondary); margin-top: 10px;">Comece a tirar screenshots de seus jogos favoritos!</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Ativar Código de Jogo -->
+        <div id="ativarCodigoModal" class="modal-overlay">
+            <div class="modal-box">
+                <div class="modal-header">
+                    <h2><i class="lucide lucide-gift"></i> Ativar um Código de Jogo</h2>
+                    <span class="modal-close" onclick="closeAtivarCodigoModal()">✕</span>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label>Qual é o código do jogo?</label>
+                        <input type="text" id="codigoJogo" placeholder="Digite o código aqui..." style="width: 100%; padding: 10px; border: 1px solid rgba(0, 212, 255, 0.3); border-radius: 4px; background: rgba(10, 14, 39, 0.8); color: #fff;">
+                    </div>
+                    <div class="modal-actions">
+                        <button class="btn-save" onclick="ativarCodigo()">✓ Ativar</button>
+                        <button class="btn-cancel" onclick="closeAtivarCodigoModal()">Cancelar</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Adicionar Jogo Manualmente -->
+        <div id="adicionarJogoModal" class="modal-overlay">
+            <div class="modal-box modal-large">
+                <div class="modal-header">
+                    <h2><i class="lucide lucide-plus"></i> Crie o jogo de seus sonhos manualmente</h2>
+                    <span class="modal-close" onclick="closeAdicionarJogoModal()">✕</span>
+                </div>
+                <div class="modal-body" style="max-height: 600px; overflow-y: auto;">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                        <div class="form-group">
+                            <label>Título do jogo:</label>
+                            <input type="text" id="jogoTitulo" placeholder="Digite o título..." style="width: 100%; padding: 8px; border: 1px solid rgba(0, 212, 255, 0.3); border-radius: 4px; background: rgba(10, 14, 39, 0.8); color: #fff;">
+                        </div>
+                        <div class="form-group">
+                            <label>Classificação:</label>
+                            <select id="jogoClassificacao" style="width: 100%; padding: 8px; border: 1px solid rgba(0, 212, 255, 0.3); border-radius: 4px; background: rgba(10, 14, 39, 0.8); color: #fff;">
+                                <option value="">Selecione...</option>
+                                <option value="+12">+12</option>
+                                <option value="+14">+14</option>
+                                <option value="+16">+16</option>
+                                <option value="+18">+18</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Plataforma:</label>
+                            <select id="jogoPlataforma" style="width: 100%; padding: 8px; border: 1px solid rgba(0, 212, 255, 0.3); border-radius: 4px; background: rgba(10, 14, 39, 0.8); color: #fff;">
+                                <option value="">Selecione...</option>
+                                <option value="ps2">PlayStation 2</option>
+                                <option value="ps1">PlayStation 1</option>
+                                <option value="xbox">Xbox</option>
+                                <option value="gamecube">GameCube</option>
+                                <option value="pc">PC</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Gênero:</label>
+                            <select id="jogoGenero" style="width: 100%; padding: 8px; border: 1px solid rgba(0, 212, 255, 0.3); border-radius: 4px; background: rgba(10, 14, 39, 0.8); color: #fff;">
+                                <option value="">Selecione...</option>
+                                <option value="acao">Ação</option>
+                                <option value="aventura">Aventura</option>
+                                <option value="luta">Luta</option>
+                                <option value="artes-marciais">Artes Marciais</option>
+                                <option value="esporte">Esporte</option>
+                                <option value="rpg">RPG</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Desenvolvedora:</label>
+                            <input type="text" id="jogoDesenvolvedor" placeholder="Nome da desenvolvedora..." style="width: 100%; padding: 8px; border: 1px solid rgba(0, 212, 255, 0.3); border-radius: 4px; background: rgba(10, 14, 39, 0.8); color: #fff;">
+                        </div>
+                        <div class="form-group">
+                            <label>Publicadora:</label>
+                            <input type="text" id="jogoPublicadora" placeholder="Nome da publicadora..." style="width: 100%; padding: 8px; border: 1px solid rgba(0, 212, 255, 0.3); border-radius: 4px; background: rgba(10, 14, 39, 0.8); color: #fff;">
+                        </div>
+                        <div class="form-group">
+                            <label>Data de lançamento:</label>
+                            <input type="date" id="jogoDataLancamento" style="width: 100%; padding: 8px; border: 1px solid rgba(0, 212, 255, 0.3); border-radius: 4px; background: rgba(10, 14, 39, 0.8); color: #fff;">
+                        </div>
+                        <div class="form-group">
+                            <label>Série:</label>
+                            <input type="text" id="jogoSerie" placeholder="Nome da série..." style="width: 100%; padding: 8px; border: 1px solid rgba(0, 212, 255, 0.3); border-radius: 4px; background: rgba(10, 14, 39, 0.8); color: #fff;">
+                        </div>
+                        <div class="form-group">
+                            <label>Estado de conclusão:</label>
+                            <select id="jogoEstado" style="width: 100%; padding: 8px; border: 1px solid rgba(0, 212, 255, 0.3); border-radius: 4px; background: rgba(10, 14, 39, 0.8); color: #fff;">
+                                <option value="">Selecione...</option>
+                                <option value="jogado">Jogado</option>
+                                <option value="nao-jogado">Ainda não jogado</option>
+                                <option value="completo">Completo</option>
+                                <option value="em-jogo">Em jogo</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Avaliação de usuário:</label>
+                            <input type="number" id="jogoAvaliacao" placeholder="0-10" min="0" max="10" step="0.1" style="width: 100%; padding: 8px; border: 1px solid rgba(0, 212, 255, 0.3); border-radius: 4px; background: rgba(10, 14, 39, 0.8); color: #fff;">
+                        </div>
+                        <div class="form-group">
+                            <label>Categoria:</label>
+                            <select id="jogoCategoria" style="width: 100%; padding: 8px; border: 1px solid rgba(0, 212, 255, 0.3); border-radius: 4px; background: rgba(10, 14, 39, 0.8); color: #fff;">
+                                <option value="">Selecione...</option>
+                                <option value="premium">Premium</option>
+                                <option value="gratuito">Gratuito</option>
+                                <option value="demo">Demo</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group" style="grid-column: 1 / -1;">
+                        <label>Sinópse do jogo:</label>
+                        <textarea id="jogoSinopse" placeholder="Descreva o jogo aqui..." style="width: 100%; min-height: 120px; padding: 10px; border: 1px solid rgba(0, 212, 255, 0.3); border-radius: 4px; background: rgba(10, 14, 39, 0.8); color: #fff;"></textarea>
+                    </div>
+                    <div class="form-group" style="grid-column: 1 / -1;">
+                        <label>Capa do jogo:</label>
+                        <div style="display: flex; gap: 10px; margin-bottom: 10px;">
+                            <button class="btn-save" onclick="selecionarCapaArquivo()" style="flex: 1; padding: 10px; font-size: 12px;"><i class="lucide lucide-folder"></i> Arquivo</button>
+                            <button class="btn-save" onclick="selecionarCapaOnline()" style="flex: 1; padding: 10px; font-size: 12px;"><i class="lucide lucide-globe"></i> Online</button>
+                        </div>
+                        <div id="capaPreview" style="width: 100%; height: 150px; border: 1px solid rgba(0, 212, 255, 0.3); border-radius: 4px; background: rgba(10, 14, 39, 0.8); display: flex; align-items: center; justify-content: center; color: var(--text-secondary);">Imagem de capa</div>
+                    </div>
+                    <div class="form-group" style="grid-column: 1 / -1;">
+                        <label style="display: flex; align-items: center; cursor: pointer;">
+                            <input type="checkbox" id="jogoOculto" style="margin-right: 10px; cursor: pointer;">
+                            Deixar jogo oculto
+                        </label>
+                    </div>
+                    <div class="form-group" style="grid-column: 1 / -1;">
+                        <label>Pasta do jogo:</label>
+                        <div style="display: flex; gap: 10px;">
+                            <input type="text" id="jogoPasta" placeholder="Caminho da pasta..." readonly style="flex: 1; padding: 8px; border: 1px solid rgba(0, 212, 255, 0.3); border-radius: 4px; background: rgba(10, 14, 39, 0.8); color: #fff;">
+                            <button class="btn-save" onclick="selecionarPastaJogo()" style="padding: 8px 15px; font-size: 12px;"><i class="lucide lucide-folder"></i> Procurar</button>
+                        </div>
+                    </div>
+                    <div class="form-group" style="grid-column: 1 / -1;">
+                        <label>Ação de execução:</label>
+                        <div style="display: flex; gap: 10px; margin-bottom: 10px;">
+                            <select id="tipoExecucao" style="flex: 1; padding: 8px; border: 1px solid rgba(0, 212, 255, 0.3); border-radius: 4px; background: rgba(10, 14, 39, 0.8); color: #fff;">
+                                <option value="">Selecione...</option>
+                                <option value="url">URL</option>
+                                <option value="exe">.EXE</option>
+                                <option value="emulado">Emulado</option>
+                            </select>
+                            <button class="btn-save" onclick="selecionarExecutavel()" style="padding: 8px 15px; font-size: 12px;"><i class="lucide lucide-folder"></i> Executável</button>
+                        </div>
+                        <input type="text" id="caminhoExecucao" placeholder="Caminho do executável ou URL..." readonly style="width: 100%; padding: 8px; border: 1px solid rgba(0, 212, 255, 0.3); border-radius: 4px; background: rgba(10, 14, 39, 0.8); color: #fff;">
+                    </div>
+                    <div class="modal-actions" style="grid-column: 1 / -1;">
+                        <button class="btn-save" onclick="salvarNovoJogo()">✓ Salvar Jogo</button>
+                        <button class="btn-cancel" onclick="closeAdicionarJogoModal()">Cancelar</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Gerenciar Metadados -->
+        <div id="metadadosModal" class="modal-overlay">
+            <div class="modal-box">
+                <div class="modal-header">
+                    <h2><i class="lucide lucide-clipboard"></i> Gerenciar Metadados</h2>
+                    <span class="modal-close" onclick="closeMetadadosModal()">✕</span>
+                </div>
+                <div class="modal-body" style="text-align: center; padding: 40px;">
+                    <i class="lucide lucide-download" style="font-size: 32px; margin-bottom: 20px; display: block;"></i>
+                    <p style="font-size: 14px; color: var(--text-secondary); margin-bottom: 30px;">Baixe metadados de seus jogos online para atualizar informações como capas, sinópses e classificações</p>
+                    <button class="btn-save" onclick="downloadMetadadosOnline()" style="width: 100%; padding: 15px; font-size: 16px; font-weight: 600;"><i class="lucide lucide-download"></i> Baixar Metadados Online</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== CONFIGURAÇÕES - MODAIS ===== -->
+
+        <!-- Modal Gráficos -->
+        <div id="graficosModal" class="modal-overlay">
+            <div class="modal-box config-modal">
+                <div class="modal-header">
+                    <h2>🎨 Gráficos</h2>
+                    <span class="modal-close" onclick="closeGraficosModal()">✕</span>
+                </div>
+                <div class="modal-body">
+                    <div class="config-tabs">
+                        <button class="config-tab-btn active" data-tab="tela" onclick="switchConfigTab('graficosModal','tela', event)">Tela</button>
+                        <button class="config-tab-btn" data-tab="renderizacao" onclick="switchConfigTab('graficosModal','renderizacao', event)">Renderização</button>
+                    </div>
+
+                    <div class="config-tab-panel active" data-tab-panel="tela">
+                        <h3>Tela</h3>
+                        <div class="form-group">
+                            <label>API Gráfica</label>
+                            <select id="apiGrafica">
+                                <option>Directx12</option>
+                                <option selected>Directx11 (Padrão)</option>
+                                <option>Vulkan</option>
+                                <option>Software</option>
+                                <option>OpenGL</option>
+                                <option>Nulo</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Adaptador</label>
+                            <select id="adaptadorGrafico"></select>
+                        </div>
+                        <div class="form-group">
+                            <label>Modo de Tela / Resolução</label>
+                            <select id="modoTela">
+                                <option>Full Screen</option>
+                                <option>Tela sem bordas</option>
+                                <option>Modo Janela</option>
+                                <option>640x480</option>
+                                <option>800x600</option>
+                                <option>1024x768</option>
+                                <option>1280x720</option>
+                                <option>1366x768</option>
+                                <option>1600x900</option>
+                                <option>1920x1080</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Proporção de Tela</label>
+                            <select id="proporcaoTela">
+                                <option>Windscreen 16:9</option>
+                                <option selected>Padrão 4:3</option>
+                                <option>Nativo</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Filtragem Bilinear</label>
+                            <select id="filtroBilinear">
+                                <option>Bilinear suave</option>
+                                <option>Bilinear nítido</option>
+                            </select>
+                        </div>
+                        <div class="config-checkbox-grid">
+                            <label><input type="checkbox" id="forcarWindscreen"> Forçar Windscreen</label>
+                            <label><input type="checkbox" id="antiDesfoque"> Anti desfoque</label>
+                        </div>
+                    </div>
+
+                    <div class="config-tab-panel" data-tab-panel="renderizacao">
+                        <h3>Renderização</h3>
+                        <div class="form-group">
+                            <label>Resolução Interna</label>
+                            <select id="resolucaoInterna">
+                                <option>Nativa console</option>
+                                <option>2x - 720p</option>
+                                <option>3x - 1080p</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Filtragem de Textura</label>
+                            <select id="filtroTextura">
+                                <option>Bilinear</option>
+                                <option>Bilinear forçado</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <h3>Emulação</h3>
+                    <div class="form-group">
+                        <label>Velocidade</label>
+                        <select id="velocidadeEmulacao"></select>
+                    </div>
+                    <h3>Forçar</h3>
+                    <div class="form-group">
+                        <label>Taxa de ciclo</label>
+                        <select id="taxaCiclo">
+                            <option>75%</option>
+                            <option>100%</option>
+                            <option>125%</option>
+                            <option>150%</option>
+                            <option>175%</option>
+                            <option>200%</option>
+                            <option>250%</option>
+                            <option>300%</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Pulo de ciclo</label>
+                        <select id="puloCiclo">
+                            <option>Desativado</option>
+                            <option>Overclock mínimo</option>
+                            <option>Overclock moderado</option>
+                            <option>Overclock máximo</option>
+                        </select>
+                    </div>
+                    <h3>Frames</h3>
+                    <div class="config-checkbox-grid">
+                        <label><input type="checkbox" id="pularFrames"> Pular frames</label>
+                        <label><input type="checkbox" id="ativarVsync"> Ativar VSync</label>
+                        <label><input type="checkbox" id="ignorarDuplicados"> Ignorar frames duplicados</label>
+                    </div>
+                    <div class="modal-actions">
+                        <button class="btn-save" onclick="saveConfigModal('graficos')">Salvar</button>
+                        <button class="btn-cancel" onclick="closeGraficosModal()">Fechar</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Áudio -->
+        <div id="audioModal" class="modal-overlay">
+            <div class="modal-box config-modal">
+                <div class="modal-header">
+                    <h2>🔊 Áudio</h2>
+                    <span class="modal-close" onclick="closeAudioModal()">✕</span>
+                </div>
+                <div class="modal-body">
+                    <h3>Drivers</h3>
+                    <div class="form-group">
+                        <label>Driver de áudio</label>
+                        <select id="audioDriver"></select>
+                    </div>
+                    <div class="form-group">
+                        <label>Volume</label>
+                        <input type="range" id="audioVolume" min="0" max="100" value="80">
+                        <div class="char-counter"><span id="audioVolumeLabel">80</span>%</div>
+                    </div>
+                    <div class="modal-actions">
+                        <button class="btn-save" onclick="saveConfigModal('audio')">Salvar</button>
+                        <button class="btn-cancel" onclick="closeAudioModal()">Fechar</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Pasta de Jogos -->
+        <div id="pastaJogosModal" class="modal-overlay">
+            <div class="modal-box config-modal">
+                <div class="modal-header">
+                    <h2>📁 Pasta de Jogos</h2>
+                    <span class="modal-close" onclick="closePastaJogosModal()">✕</span>
+                </div>
+                <div class="modal-body">
+                    <h3>Selecione a lista de jogos</h3>
+                    <div class="form-group">
+                        <button class="btn-save" onclick="document.getElementById('listaJogosInput').click()">Procurar no Explorador</button>
+                        <input type="file" id="listaJogosInput" accept=".iso,.bin" multiple style="display:none;">
+                    </div>
+                    <div id="listaJogosSelecionados" class="games-list-box">Nenhum jogo selecionado.</div>
+                    <div class="modal-actions">
+                        <button class="btn-save" onclick="saveConfigModal('pastajogos')">Salvar</button>
+                        <button class="btn-cancel" onclick="closePastaJogosModal()">Fechar</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Controle -->
+        <div id="controleModal" class="modal-overlay">
+            <div class="modal-box control-config-modal">
+                <div class="modal-header">
+                    <h2>🎮 Controle</h2>
+                    <span class="modal-close" onclick="closeControleModal()">✕</span>
+                </div>
+                <div class="modal-body">
+                    <div class="control-topbar">
+                        <div class="form-group">
+                            <label>Porta do Controle</label>
+                            <select id="portaControle">
+                                <option>Porta do Controle 1</option>
+                                <option>Porta do Controle 2</option>
+                                <option>Porta USB 1</option>
+                                <option>Porta USB 2</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Dispositivo</label>
+                            <select id="tipoControle" onchange="updateControlDeviceImage(this.value)">
+                                <option>Joystick</option>
+                                <option>Teclado</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="control-layout-advanced">
+                        <aside class="control-sidebar">
+                            <button class="control-side-item active" onclick="selectControlPort(this,'Porta do Controle 1')">Porta do Controle 1</button>
+                            <button class="control-side-item" onclick="selectControlPort(this,'Porta do Controle 2')">Porta do Controle 2</button>
+                            <button class="control-side-item" onclick="selectControlPort(this,'Não Conectado')">Não Conectado</button>
+                            <button class="control-side-item" onclick="selectControlPort(this,'Porta USB 1')">Porta USB 1</button>
+                            <button class="control-side-item" onclick="selectControlPort(this,'Porta USB 2')">Porta USB 2</button>
+                            <button class="control-side-item" onclick="selectControlPort(this,'Teclas de Atalho')">Teclas de Atalho</button>
+                        </aside>
+
+                        <section class="control-center">
+                            <img id="controlDeviceImg" src="https://us.aimcontrollers.com/wp-content/uploads/2023/10/XBOX-DEFAULT_WHITE_FRONT_PANEL.png" alt="Dispositivo" class="control-image">
+
+                            <div class="control-mapping-table">
+                                <label>Direcional Cima <input type="text" id="map_up" value="W"></label>
+                                <label>Direcional Baixo <input type="text" id="map_down" value="S"></label>
+                                <label>Direcional Esquerda <input type="text" id="map_left" value="A"></label>
+                                <label>Direcional Direita <input type="text" id="map_right" value="D"></label>
+                                <label>Botão A <input type="text" id="map_a" value="J"></label>
+                                <label>Botão B <input type="text" id="map_b" value="K"></label>
+                                <label>Botão X <input type="text" id="map_x" value="U"></label>
+                                <label>Botão Y <input type="text" id="map_y" value="I"></label>
+                                <label>L1 <input type="text" id="map_l1" value="Q"></label>
+                                <label>R1 <input type="text" id="map_r1" value="E"></label>
+                                <label>L2 <input type="text" id="map_l2" value="Z"></label>
+                                <label>R2 <input type="text" id="map_r2" value="X"></label>
+                                <label>Start <input type="text" id="map_start" value="Enter"></label>
+                                <label>Select <input type="text" id="map_select" value="Backspace"></label>
+                            </div>
+
+                            <div class="control-right-options">
+                                <label><input type="checkbox" id="habilitarMouse"> Habilitar mouse</label>
+                                <label><input type="checkbox" id="inputOuXinput"> Input ou XInput</label>
+                            </div>
+                        </section>
+                    </div>
+
+                    <div class="control-bottombar">
+                        <div class="form-group">
+                            <label>Perfil</label>
+                            <select id="perfilControleSelect"></select>
+                        </div>
+                        <div class="form-group">
+                            <label>Novo Perfil</label>
+                            <input type="text" id="nomePerfilControle" placeholder="Nome do perfil">
+                        </div>
+                        <div class="control-actions-inline">
+                            <button class="btn-save" onclick="salvarPerfilControle()">+ Novo Perfil</button>
+                            <button class="btn-save" onclick="aplicarPerfilControle()">Aplicar Perfil</button>
+                        </div>
+                        <div id="perfilControleAtual" class="char-counter">Nenhum perfil aplicado.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Biblioteca -->
+        <div id="bibliotecaModal" class="modal-overlay">
+            <div class="modal-box modal-large">
+                <div class="modal-header">
+                    <h2>📚 Biblioteca</h2>
+                    <span class="modal-close" onclick="closeBibliotecaModal()">✕</span>
+                </div>
+                <div class="modal-body">
+                    <div class="steam-style-grid" id="bibliotecaGrid"></div>
+                    <div class="modal-actions">
+                        <button class="btn-cancel" onclick="closeBibliotecaModal()">Fechar</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Conquistas -->
+        <div id="conquistasModal" class="modal-overlay">
+            <div class="modal-box config-modal">
+                <div class="modal-header">
+                    <h2>🏆 Conquistas</h2>
+                    <span class="modal-close" onclick="closeConquistasModal()">✕</span>
+                </div>
+                <div class="modal-body">
+                    <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 12px;">
+                        Dados ao vivo de <a href="https://retroachievements.org" target="_blank" rel="noopener noreferrer">retroachievements.org</a>.
+                        Configure <strong>usuário</strong> e <strong>Web API Key</strong> em <strong>Configurações</strong>.
+                    </p>
+                    <div id="conquistasRaStatus" class="conquistas-ra-status"></div>
+                    <div id="conquistasRaList" class="conquistas-ra-list" role="list"></div>
+                    <div class="modal-actions">
+                        <button class="btn-save" type="button" onclick="loadConquistasRetroAchievements()">Atualizar lista</button>
+                        <button class="btn-cancel" onclick="closeConquistasModal()">Fechar</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Cartões de Memória -->
+        <div id="cartoesMemoriaModal" class="modal-overlay">
+            <div class="modal-box config-modal">
+                <div class="modal-header">
+                    <h2>💳 Cartões de Memória</h2>
+                    <span class="modal-close" onclick="closeCartoesMemoriaModal()">✕</span>
+                </div>
+                <div class="modal-body">
+                    <h3>Memory Cards</h3>
+                    <div class="form-group">
+                        <label>Cartão selecionado</label>
+                        <select id="cartaoSelecionado">
+                            <option>MemoryCard_01.ps2</option>
+                        </select>
+                    </div>
+                    <div class="modal-actions">
+                        <button class="btn-save" onclick="criarNovoCartao()">Criar novo cartão</button>
+                        <button class="btn-save" onclick="importarCartaoMemoria()">Importar cartão</button>
+                        <input type="file" id="importarCartaoInput" accept=".ps2,.mcr,.bin" style="display:none;">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Online -->
+        <div id="onlineModal" class="modal-overlay">
+            <div class="modal-box config-modal">
+                <div class="modal-header">
+                    <h2>🌐 Online</h2>
+                    <span class="modal-close" onclick="closeOnlineModal()">✕</span>
+                </div>
+                <div class="modal-body">
+                    <h3>LAN</h3>
+                    <div class="form-group">
+                        <label>Código de rede</label>
+                        <input type="text" id="codigoRede" placeholder="Digite o código">
+                    </div>
+                    <h3>Online</h3>
+                    <div class="games-list-box">Nenhuma sala disponível no momento.</div>
+                    <div class="modal-actions">
+                        <button class="btn-save" onclick="saveConfigModal('online')">Salvar</button>
+                        <button class="btn-cancel" onclick="closeOnlineModal()">Fechar</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Atalhos -->
+        <div id="atalhosModal" class="modal-overlay">
+            <div class="modal-box config-modal">
+                <div class="modal-header">
+                    <h2>⌨️ Atalhos</h2>
+                    <span class="modal-close" onclick="closeAtalhosModal()">✕</span>
+                </div>
+                <div class="modal-body">
+                    <div class="shortcut-grid">
+                        <label>Pausa <input type="text" value="F8"></label>
+                        <label>Play <input type="text" value="F9"></label>
+                        <label>Save state <input type="text" value="F5"></label>
+                        <label>Ativar modo turbo <input type="text" value="Tab"></label>
+                        <label>Ativar/Desativar limite FPS <input type="text" value="F4"></label>
+                        <label>Salvar screenshot <input type="text" value="F12"></label>
+                        <label>Abrir lista de conquistas <input type="text" value="F10"></label>
+                    </div>
+                    <div class="modal-actions">
+                        <button class="btn-save" onclick="saveConfigModal('atalhos')">Salvar</button>
+                        <button class="btn-cancel" onclick="closeAtalhosModal()">Fechar</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal BIOS -->
+        <div id="biosModal" class="modal-overlay">
+            <div class="modal-box config-modal">
+                <div class="modal-header">
+                    <h2>💾 BIOS</h2>
+                    <span class="modal-close" onclick="closeBiosModal()">✕</span>
+                </div>
+                <div class="modal-body">
+                    <h3 style="margin-bottom: 16px; color: var(--neon-blue);">Selecione BIOS</h3>
+
+                    <div class="form-group">
+                        <label>BIOS EUA</label>
+                        <div style="display:flex;gap:8px;align-items:center;">
+                            <input type="text" id="biosEuaPath" readonly placeholder="Nenhum arquivo selecionado" style="flex:1;">
+                            <button class="btn-save" onclick="document.getElementById('biosEuaInput').click()"><i class="lucide lucide-folder"></i> Procurar</button>
+                            <input type="file" id="biosEuaInput" accept=".bin,.rom,.BIN,.ROM" hidden onchange="setBiosPath('biosEuaPath', this)">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>BIOS Europeia</label>
+                        <div style="display:flex;gap:8px;align-items:center;">
+                            <input type="text" id="biosEuPath" readonly placeholder="Nenhum arquivo selecionado" style="flex:1;">
+                            <button class="btn-save" onclick="document.getElementById('biosEuInput').click()"><i class="lucide lucide-folder"></i> Procurar</button>
+                            <input type="file" id="biosEuInput" accept=".bin,.rom,.BIN,.ROM" hidden onchange="setBiosPath('biosEuPath', this)">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>BIOS Japonesa</label>
+                        <div style="display:flex;gap:8px;align-items:center;">
+                            <input type="text" id="biosJapPath" readonly placeholder="Nenhum arquivo selecionado" style="flex:1;">
+                            <button class="btn-save" onclick="document.getElementById('biosJapInput').click()"><i class="lucide lucide-folder"></i> Procurar</button>
+                            <input type="file" id="biosJapInput" accept=".bin,.rom,.BIN,.ROM" hidden onchange="setBiosPath('biosJapPath', this)">
+                        </div>
+                    </div>
+
+                    <div class="modal-actions">
+                        <button class="btn-save" onclick="saveBios()"><i class="lucide lucide-save"></i> Salvar</button>
+                        <button class="btn-cancel" onclick="closeBiosModal()">Fechar</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Hidden file inputs for game management -->
+        <input type="file" id="capaFileInput" accept="image/*" style="display: none;">
+        <input type="file" id="execFileInput" style="display: none;">
+    </main>
+
+    <div id="libraryContextMenu" class="library-context-menu" role="menu" hidden>
+        <button type="button" class="library-context-item" data-lib-ctx="cover">Alterar capa…</button>
+        <button type="button" class="library-context-item" data-lib-ctx="id">Alterar ID</button>
+        <button type="button" class="library-context-item" data-lib-ctx="rename">Renomear ISO/ROM</button>
+        <button type="button" class="library-context-item" data-lib-ctx="folder">Abrir pasta do arquivo</button>
+        <button type="button" class="library-context-item library-context-danger" data-lib-ctx="hide">Ocultar jogo</button>
+    </div>
+
+    <!-- Menu de contexto do carousel -->
+    <div id="carouselCtxMenu" style="display:none;position:fixed;z-index:9999;background:rgba(15,18,40,0.98);border:1px solid rgba(0,212,255,0.35);border-radius:10px;padding:6px 0;min-width:200px;box-shadow:0 8px 32px rgba(0,0,0,0.6);backdrop-filter:blur(16px);">
+        <button onclick="carouselCtxAction('cover')"  style="display:flex;align-items:center;gap:10px;padding:10px 16px;font-size:13px;color:var(--text-primary);cursor:pointer;transition:background 0.15s;border:none;background:none;width:100%;text-align:left;" onmouseover="this.style.background='rgba(0,212,255,0.12)'" onmouseout="this.style.background='none'"><span>🖼</span> Editar Capa</button>
+        <button onclick="carouselCtxAction('name')"   style="display:flex;align-items:center;gap:10px;padding:10px 16px;font-size:13px;color:var(--text-primary);cursor:pointer;transition:background 0.15s;border:none;background:none;width:100%;text-align:left;" onmouseover="this.style.background='rgba(0,212,255,0.12)'" onmouseout="this.style.background='none'"><span>✏️</span> Editar Nome</button>
+        <button onclick="carouselCtxAction('exe')"    style="display:flex;align-items:center;gap:10px;padding:10px 16px;font-size:13px;color:var(--text-primary);cursor:pointer;transition:background 0.15s;border:none;background:none;width:100%;text-align:left;" onmouseover="this.style.background='rgba(0,212,255,0.12)'" onmouseout="this.style.background='none'"><span>📂</span> Editar Executável</button>
+    </div>
+    <input type="file" id="carouselCoverInput" accept="image/*" hidden>
+
+    <!-- Container de toasts -->
+    <div id="sagile-toast-container"></div>
+
+    <!-- Modal Caixa de Notificações -->
+    <div id="notifBoxModal" class="modal-overlay">
+        <div class="modal-box" style="min-width:320px;max-width:420px;">
+            <div class="modal-header">
+                <h2>🔔 Notificações</h2>
+                <span class="modal-close" onclick="closeModal('notifBoxModal')">✕</span>
+            </div>
+            <div class="modal-body">
+                <div class="notif-box-item">⚠️ Sistema em versão beta</div>
+                <div class="notif-box-item">Versão: <span class="notif-box-version" id="notifBoxVersion">carregando...</span></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Ícone de Diretrizes de Comunidade -->
+    <a href="diretrizes.html" title="Diretrizes de Comunidade" style="position:fixed;bottom:24px;right:24px;z-index:9000;width:46px;height:46px;border-radius:50%;background:rgba(26,31,58,0.92);border:2px solid var(--neon-blue);display:flex;align-items:center;justify-content:center;color:var(--neon-blue);font-size:22px;font-weight:700;text-decoration:none;box-shadow:0 0 14px rgba(0,212,255,0.3);transition:all 0.2s;" onmouseover="this.style.background='rgba(0,212,255,0.18)'" onmouseout="this.style.background='rgba(26,31,58,0.92)'">!</a>
+
+    <script src="script.js"></script>
+    <script src="transition.js"></script>
+    <script src="gameData.js"></script>
+    <script>
+        (function(){
+            function applyTheme(val){
+                if(val==='claro'){
+                    document.body.classList.add('theme-light');
+                    document.querySelectorAll('.navbar').forEach(el=>el.style.borderBottomColor='#fff');
+                } else {
+                    document.body.classList.remove('theme-light');
+                    document.querySelectorAll('.navbar').forEach(el=>el.style.borderBottomColor='');
+                }
+                try{ localStorage.setItem('sagile_theme', val); }catch(e){}
+            }
+            window.applyTheme = applyTheme;
+            // Restaurar tema salvo
+            try{
+                var saved = localStorage.getItem('sagile_theme');
+                if(saved){
+                    var sel = document.getElementById('themeSelect');
+                    if(sel) sel.value = saved;
+                    applyTheme(saved);
+                }
+            }catch(e){}
+
+            // ===== Personalizar posição dos indicadores do controle =====
+            var ctrlCustomizeMode = false;
+            window.toggleCtrlCustomize = function(){
+                ctrlCustomizeMode = !ctrlCustomizeMode;
+                var hint = document.getElementById('ctrlCustomizeHint');
+                if(hint) hint.style.display = ctrlCustomizeMode ? 'block' : 'none';
+                var indicators = document.querySelectorAll('.ctrl-indicator');
+                indicators.forEach(function(el){
+                    el.style.cursor = ctrlCustomizeMode ? 'grab' : '';
+                    el.style.outline = ctrlCustomizeMode ? '2px dashed rgba(0,212,255,0.7)' : '';
+                    if(ctrlCustomizeMode){
+                        el.addEventListener('mousedown', startDrag);
+                    } else {
+                        el.removeEventListener('mousedown', startDrag);
+                    }
+                });
+            };
+
+            function startDrag(e){
+                e.preventDefault();
+                var el = e.currentTarget;
+                var wrap = document.getElementById('ctrlTestWrap');
+                var rect = wrap.getBoundingClientRect();
+                el.style.cursor = 'grabbing';
+                // Remove right/bottom, use only top/left
+                el.style.right = '';
+                el.style.bottom = '';
+                function onMove(ev){
+                    var x = ev.clientX - rect.left - 9;
+                    var y = ev.clientY - rect.top - 9;
+                    el.style.left = Math.max(0, Math.min(x, rect.width - 18)) + 'px';
+                    el.style.top  = Math.max(0, Math.min(y, rect.height - 18)) + 'px';
+                }
+                function onUp(){
+                    el.style.cursor = 'grab';
+                    document.removeEventListener('mousemove', onMove);
+                    document.removeEventListener('mouseup', onUp);
+                }
+                document.addEventListener('mousemove', onMove);
+                document.addEventListener('mouseup', onUp);
+            }
+
+            // ===== Gamepad API: acende indicadores ao pressionar botões =====
+            // Mapeamento: índice do botão Gamepad API -> id do indicador
+            // Standard mapping: 0=A,1=B,2=X,3=Y,4=LB,5=RB,6=LT,7=RT,8=Back,9=Start,10=LS,11=RS,12-15=D-pad
+            var GP_MAP = {
+                0:  'ci-a',
+                1:  'ci-b',
+                2:  'ci-x',
+                3:  'ci-y',
+                4:  'ci-lb',
+                5:  'ci-rb',
+                6:  'ci-lt',
+                7:  'ci-rt',
+                8:  'ci-back',
+                9:  'ci-start',
+                10: 'ci-ls',
+                11: 'ci-rs',
+                12: 'ci-dpad',
+                13: 'ci-dpad',
+                14: 'ci-dpad',
+                15: 'ci-dpad'
+            };
+
+            // Adiciona labels dentro dos indicadores
+            document.addEventListener('DOMContentLoaded', function(){
+                document.querySelectorAll('.ctrl-indicator[data-label]').forEach(function(el){
+                    el.textContent = el.getAttribute('data-label');
+                    el.style.fontSize = '7px';
+                    el.style.display = 'flex';
+                    el.style.alignItems = 'center';
+                    el.style.justifyContent = 'center';
+                    el.style.width = '26px';
+                    el.style.height = '26px';
+                    el.style.color = 'rgba(255,255,255,0.7)';
+                    el.style.fontWeight = '700';
+                    el.style.letterSpacing = '0';
+                });
+            });
+
+            var gpRafId = null;
+            function gpLoop(){
+                var gamepads = navigator.getGamepads ? navigator.getGamepads() : [];
+                var gp = null;
+                for(var i=0;i<gamepads.length;i++){ if(gamepads[i]){ gp=gamepads[i]; break; } }
+                var status = document.getElementById('ctrlTestStatus');
+                if(!gp){
+                    if(status) status.textContent = 'Nenhum controle detectado';
+                    // apaga todos
+                    Object.values(GP_MAP).forEach(function(id){
+                        var el = document.getElementById(id);
+                        if(el) el.classList.remove('lit');
+                    });
+                } else {
+                    if(status) status.textContent = 'Controle: ' + (gp.id || 'Desconhecido');
+                    // Reseta todos primeiro
+                    var lit = {};
+                    gp.buttons.forEach(function(btn, idx){
+                        var pressed = (typeof btn === 'object') ? (btn.pressed || btn.value > 0.1) : btn > 0.1;
+                        var id = GP_MAP[idx];
+                        if(id && pressed) lit[id] = true;
+                    });
+                    Object.keys(GP_MAP).forEach(function(idx){
+                        var id = GP_MAP[idx];
+                        var el = document.getElementById(id);
+                        if(!el) return;
+                        if(lit[id]) el.classList.add('lit');
+                        else el.classList.remove('lit');
+                    });
+                }
+                gpRafId = requestAnimationFrame(gpLoop);
+            }
+
+            // Inicia/para o loop quando o modal abre/fecha
+            var _origOpenTesteControle = window.openTesteControleModal;
+            window.openTesteControleModal = function(){
+                if(_origOpenTesteControle) _origOpenTesteControle();
+                if(!gpRafId) gpRafId = requestAnimationFrame(gpLoop);
+            };
+            var _origCloseTesteControle = window.closeTesteControleModal;
+            window.closeTesteControleModal = function(){
+                if(_origCloseTesteControle) _origCloseTesteControle();
+                if(gpRafId){ cancelAnimationFrame(gpRafId); gpRafId=null; }
+            };
+        })();
+    </script>
+</body>
+</html>

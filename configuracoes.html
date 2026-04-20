@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eclipse-7 - Configurações</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="icon" href="favicon.png">
+</head>
+<body class="fullscreen-body">
+    <audio src="bgmsc1.mp3" loop autoplay style="display:none;" id="bgm"></audio>
+    <div data-bg-overlay style="position:fixed;inset:0;background-image:url('https://4kwallpapers.com/images/wallpapers/neon-city-futuristic-city-cyber-city-cyberpunk-cityscape-5k-3840x2160-8801.jpg');background-size:cover;background-position:center;z-index:0;pointer-events:none;"></div>
+    <!-- Main Console Interface -->
+    <div class="console-interface">
+        <!-- Top Navigation Bar -->
+        <nav class="console-nav">
+            <div class="nav-left">
+                <div class="logo-container">
+                    <div class="logo-text">ECLIPSE-7</div>
+                </div>
+            </div>
+            
+            <div class="nav-center">
+                <div class="nav-tabs">
+                    <button class="nav-tab" onclick="window.location.href='fullscreen.html';">
+                        <i class="lucide lucide-gamepad2"></i>
+                        <span>Biblioteca</span>
+                    </button>
+                    <button class="nav-tab" onclick="window.location.href='loja.html';">
+                        <i class="lucide lucide-shopping-cart"></i>
+                        <span>Loja</span>
+                    </button>
+                    <button class="nav-tab" onclick="window.location.href='comunidade.html';">
+                        <i class="lucide lucide-users"></i>
+                        <span>Comunidade</span>
+                    </button>
+                    <button class="nav-tab active">
+                        <i class="lucide lucide-settings"></i>
+                        <span>Configurações</span>
+                    </button>
+                </div>
+            </div>
+            
+            <div class="nav-right">
+                <div class="user-profile">
+                    <div class="user-avatar-container" onclick="toggleProfileDropdown()">
+                        <img src="https://mir-s3-cdn-cf.behance.net/projects/404/88290a147473651.Y3JvcCwyOTAwLDIyNjgsMCwzMzc.jpg" alt="User Avatar" class="user-avatar">
+                        <div class="profile-dropdown" id="profileDropdown">
+                            <a href="#" class="dropdown-item"><i class="lucide lucide-edit"></i> Editar Perfil</a>
+                            <a href="#" class="dropdown-item"><i class="lucide lucide-smile"></i> Editar Status</a>
+                            <a href="#" class="dropdown-item"><i class="lucide lucide-smartphone"></i> Dispositivos</a>
+                            <div class="separator"></div>
+                            <a href="#" class="dropdown-item toggle-item"><i class="lucide lucide-radio"></i> Discord Rich Presence: <span class="toggle-state">ON</span></a>
+                        </div>
+                    </div>
+                    <div class="user-info">
+                        <div class="username">RODRIGO</div>
+                        <div class="user-status">Online</div>
+                    </div>
+                    <!-- Back Button -->
+                    <button class="back-btn" onclick="goBackToFullscreen()">
+                        <i class="lucide lucide-arrow-left"></i>
+                    </button>
+                </div>
+                <button class="exit-btn" onclick="exitApplication()">
+                    <i class="lucide lucide-log-out"></i>
+                    <span>Sair</span>
+                </button>
+            </div>
+        </nav>
+
+        <!-- Main Content Area -->
+        <main class="console-main" style="overflow-y:auto;">
+            <!-- Settings Section -->
+            <section class="main-section">
+                <div class="section-header">
+                    <h2 class="section-title">CONFIGURAÇÕES</h2>
+                </div>
+                <div class="settings-panel">
+                    <div class="settings-item">
+                        <label>Tema:</label>
+                        <select id="themeSelect" onchange="applyTheme(this.value)">
+                            <option value="escuro" selected>Escuro</option>
+                            <option value="claro">Claro</option>
+                        </select>
+                    </div>
+                    <div class="settings-item">
+                        <label>Qualidade Gráfica:</label>
+                        <select id="graphicsQualitySelect">
+                            <option value="baixa">Baixa</option>
+                            <option value="media" selected>Média</option>
+                            <option value="alta">Alta</option>
+                        </select>
+                    </div>
+                    <div class="settings-item">
+                        <label>Resolução:</label>
+                        <select id="resolutionSelect">
+                            <option value="640x480" selected>640x480</option>
+                            <option value="800x600">800x600</option>
+                            <option value="1024x768">1024x768</option>
+                        </select>
+                    </div>
+                    <div class="settings-item checkbox">
+                        <input type="checkbox" id="fullscreen" checked>
+                        <label for="fullscreen">Fullscreen</label>
+                    </div>
+                    <div class="settings-section">
+                        <h3 style="margin-bottom: 15px; color: var(--neon-blue);">Personalização</h3>
+                        <div class="settings-item">
+                            <label>Fundo Personalizado:</label>
+                            <div style="margin-top: 10px;">
+                                <input type="file" id="backgroundImageInput" accept="image/*" style="display: none;">
+                                <button type="button" class="btn-save" onclick="document.getElementById('backgroundImageInput').click()">Escolher Imagem</button>
+                                <button type="button" class="btn-cancel" onclick="resetBackground()" style="margin-left: 10px;">Restaurar Padrão</button>
+                            </div>
+                            <p style="margin-top: 10px; font-size: 12px; color: var(--text-secondary);">Selecione uma imagem para personalizar o fundo do aplicativo</p>
+                        </div>
+                    </div>
+                    <div class="settings-section">
+                        <h3 style="margin-bottom: 15px; color: var(--neon-blue);">Controladores</h3>
+                        <div class="settings-item">
+                            <label>Estilo do Controle:</label>
+                            <div style="display: flex; gap: 20px; margin-top: 10px;">
+                                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                                    <input type="radio" name="controllerStyle" value="playstation" checked onchange="localStorage.setItem('controllerStyle','playstation')">
+                                    <span>Estilo PlayStation</span>
+                                </label>
+                                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                                    <input type="radio" name="controllerStyle" value="xbox" onchange="localStorage.setItem('controllerStyle','xbox')">
+                                    <span>Estilo Xbox</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="settings-item">
+                        <label for="raUsernameInput">RetroAchievements - usuário</label>
+                        <input type="text" id="raUsernameInput" placeholder="Seu usuário no retroachievements.org" autocomplete="username">
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Controller HUD -->
+    <div class="controller-hud" id="controllerHud"></div>
+
+    <!-- Scripts -->
+    <script src="script.js"></script>
+    <script>
+        // Toggle Profile Dropdown
+        function toggleProfileDropdown() {
+            const dropdown = document.getElementById('profileDropdown');
+            if (dropdown) {
+                dropdown.classList.toggle('show');
+            }
+        }
+
+        // Close dropdown when clicking outside
+        document.addEventListener('click', function(event) {
+            const profileContainer = document.querySelector('.user-avatar-container');
+            const dropdown = document.getElementById('profileDropdown');
+            
+            if (profileContainer && dropdown && !profileContainer.contains(event.target)) {
+                dropdown.classList.remove('show');
+            }
+        });
+
+        // Back to Fullscreen
+        function goBackToFullscreen() {
+            window.location.href = 'fullscreen.html';
+        }
+
+        // Exit Application
+        function exitApplication() {
+            if (window.electronAPI) {
+                window.electronAPI.quit();
+            } else {
+                window.close();
+            }
+        }
+
+        // Tema
+        function applyTheme(val) {
+            if (val === 'claro') {
+                document.body.classList.add('theme-light');
+                document.querySelector('.console-nav').style.borderBottomColor = '#fff';
+            } else {
+                document.body.classList.remove('theme-light');
+                document.querySelector('.console-nav').style.borderBottomColor = '';
+            }
+            try { localStorage.setItem('sagile_theme', val); } catch(e) {}
+        }
+
+        // Restaurar tema e volume da BGM ao carregar
+        document.addEventListener('DOMContentLoaded', function () {
+            var bgm = document.getElementById('bgm');
+            if (bgm) bgm.volume = 0.3;
+            try {
+                var saved = localStorage.getItem('sagile_theme');
+                if (saved) {
+                    document.getElementById('themeSelect').value = saved;
+                    applyTheme(saved);
+                }
+            } catch(e) {}
+        });
+    </script>
+</body>
+</html>

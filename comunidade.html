@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eclipse-7 - Comunidade</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="icon" href="favicon.png">
+    <style>
+        .forum-wrap { padding: 20px 28px; overflow-y: auto; max-height: calc(100vh - 100px); }
+        .forum-header { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; }
+        .forum-header h2 { font-size: 22px; font-weight: 700; color: var(--neon-blue); letter-spacing: 2px; text-transform: uppercase; margin: 0; }
+        .forum-rules-btn {
+            background: rgba(0,212,255,0.1); border: 1px solid rgba(0,212,255,0.3);
+            color: var(--neon-blue); padding: 6px 14px; border-radius: 20px;
+            font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.2s;
+        }
+        .forum-rules-btn:hover { background: rgba(0,212,255,0.2); }
+
+        /* Caixa de post */
+        .forum-compose {
+            background: rgba(26,31,58,0.8); border: 1px solid rgba(0,212,255,0.2);
+            border-radius: 14px; padding: 16px; margin-bottom: 24px;
+        }
+        .forum-compose textarea {
+            width: 100%; min-height: 80px; background: rgba(10,14,39,0.6);
+            border: 1px solid rgba(0,212,255,0.2); border-radius: 8px;
+            color: var(--text-primary); padding: 10px 14px; font-size: 14px;
+            resize: vertical; font-family: inherit; outline: none; box-sizing: border-box;
+        }
+        .forum-compose textarea:focus { border-color: var(--neon-blue); }
+        .forum-compose-actions { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+        .forum-img-btn {
+            background: rgba(0,212,255,0.08); border: 1px solid rgba(0,212,255,0.2);
+            color: var(--neon-blue); width: 36px; height: 36px; border-radius: 8px;
+            cursor: pointer; font-size: 18px; display: flex; align-items: center; justify-content: center;
+        }
+        .forum-img-btn:hover { background: rgba(0,212,255,0.18); }
+        .forum-post-btn {
+            margin-left: auto; background: linear-gradient(135deg,var(--neon-blue),var(--neon-purple));
+            border: none; border-radius: 20px; padding: 8px 22px; color: #fff;
+            font-size: 13px; font-weight: 700; cursor: pointer;
+        }
+        .forum-img-preview { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+        .forum-img-preview img { height: 60px; border-radius: 6px; object-fit: cover; border: 1px solid rgba(0,212,255,0.3); }
+
+        /* Posts */
+        .forum-post {
+            background: rgba(26,31,58,0.75); border: 1px solid rgba(0,212,255,0.15);
+            border-radius: 14px; padding: 16px; margin-bottom: 14px;
+        }
+        .forum-post-header { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+        .forum-post-avatar {
+            width: 36px; height: 36px; border-radius: 50%; object-fit: cover;
+            border: 2px solid var(--neon-blue);
+        }
+        .forum-post-author { font-weight: 700; font-size: 13px; color: var(--neon-blue); }
+        .forum-post-time { font-size: 11px; color: var(--text-secondary); margin-left: auto; }
+        .forum-post-text { font-size: 14px; color: var(--text-primary); line-height: 1.6; margin-bottom: 10px; white-space: pre-wrap; }
+        .forum-post-images { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+        .forum-post-images img { max-height: 180px; border-radius: 8px; object-fit: cover; cursor: pointer; border: 1px solid rgba(0,212,255,0.2); }
+        .forum-post-footer { display: flex; align-items: center; gap: 14px; }
+        .forum-delete-btn {
+            margin-left: auto; background: none; border: 1px solid rgba(255,0,110,0.3);
+            border-radius: 20px; color: rgba(255,0,110,0.7); padding: 4px 12px;
+            font-size: 12px; cursor: pointer; transition: all 0.2s;
+        }
+        .forum-delete-btn:hover { background: rgba(255,0,110,0.12); color: var(--neon-pink); border-color: var(--neon-pink); }
+        .forum-like-btn {
+            background: none; border: 1px solid rgba(0,212,255,0.2); border-radius: 20px;
+            color: var(--text-secondary); padding: 4px 12px; font-size: 12px; cursor: pointer;
+            display: flex; align-items: center; gap: 5px; transition: all 0.2s;
+        }
+        .forum-like-btn:hover, .forum-like-btn.liked { background: rgba(0,212,255,0.12); color: var(--neon-blue); border-color: var(--neon-blue); }
+        .forum-rating { display: flex; gap: 3px; }
+        .forum-star { font-size: 16px; cursor: pointer; color: rgba(255,255,255,0.2); transition: color 0.15s; }
+        .forum-star.active { color: #ffd700; }
+
+        /* Modal regras */
+        .forum-rules-modal {
+            display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+            z-index: 9000; align-items: center; justify-content: center;
+        }
+        .forum-rules-modal.open { display: flex; }
+        .forum-rules-box {
+            background: rgba(26,31,58,0.98); border: 2px solid var(--neon-blue);
+            border-radius: 16px; padding: 28px; max-width: 480px; width: 90%;
+        }
+        .forum-rules-box h3 { color: var(--neon-blue); margin-bottom: 16px; font-size: 18px; }
+        .forum-rules-box ul { color: var(--text-secondary); font-size: 14px; line-height: 2; padding-left: 20px; }
+        .forum-rules-close { margin-top: 20px; background: rgba(0,212,255,0.1); border: 1px solid var(--neon-blue); color: var(--neon-blue); padding: 8px 20px; border-radius: 20px; cursor: pointer; font-size: 13px; }
+    </style>
+</head>
+<body class="fullscreen-body">
+    <audio src="bgmsc1.mp3" loop autoplay style="display:none;" id="bgm"></audio>
+    <div data-bg-overlay style="position:fixed;inset:0;background-image:url('https://images.unsplash.com/photo-1542751371-adc38448a05e?w=1920&h=1080&fit=crop');background-size:cover;background-position:center;z-index:0;pointer-events:none;"></div>
+
+    <div class="console-interface">
+        <nav class="console-nav">
+            <div class="nav-left"><div class="logo-container"><div class="logo-text">ECLIPSE-7</div></div></div>
+            <div class="nav-center">
+                <div class="nav-tabs">
+                    <button class="nav-tab" onclick="window.location.href='fullscreen.html';"><i class="lucide lucide-gamepad2"></i><span>Biblioteca</span></button>
+                    <button class="nav-tab" onclick="window.location.href='loja.html';"><i class="lucide lucide-shopping-cart"></i><span>Loja</span></button>
+                    <button class="nav-tab active"><i class="lucide lucide-users"></i><span>Comunidade</span></button>
+                    <button class="nav-tab" onclick="window.location.href='configuracoes.html';"><i class="lucide lucide-settings"></i><span>Configurações</span></button>
+                </div>
+            </div>
+            <div class="nav-right">
+                <div class="user-profile">
+                    <div class="user-avatar-container" onclick="toggleProfileDropdown()">
+                        <img src="https://mir-s3-cdn-cf.behance.net/projects/404/88290a147473651.Y3JvcCwyOTAwLDIyNjgsMCwzMzc.jpg" alt="User Avatar" class="user-avatar">
+                        <div class="profile-dropdown" id="profileDropdown">
+                            <a href="#" class="dropdown-item"><i class="lucide lucide-edit"></i> Editar Perfil</a>
+                            <a href="#" class="dropdown-item"><i class="lucide lucide-smile"></i> Editar Status</a>
+                            <div class="separator"></div>
+                            <a href="#" class="dropdown-item toggle-item"><i class="lucide lucide-radio"></i> Discord Rich Presence: <span class="toggle-state">ON</span></a>
+                        </div>
+                    </div>
+                    <div class="user-info">
+                        <div class="username">RODRIGO</div>
+                        <div class="user-status">Online</div>
+                    </div>
+                    <button class="back-btn" onclick="window.location.href='fullscreen.html';"><i class="lucide lucide-arrow-left"></i></button>
+                </div>
+                <button class="exit-btn" onclick="exitApplication()"><i class="lucide lucide-log-out"></i><span>Sair</span></button>
+            </div>
+        </nav>
+
+        <main class="console-main" style="overflow-y:auto;">
+            <div class="forum-wrap">
+                <div class="forum-header">
+                    <h2>COMUNIDADE</h2>
+                    <button class="forum-rules-btn" onclick="document.getElementById('forumRulesModal').classList.add('open')">📋 Diretrizes de postagem</button>
+                </div>
+
+                <!-- Compose -->
+                <div class="forum-compose">
+                    <textarea id="forumPostText" placeholder="Compartilhe algo com a comunidade..."></textarea>
+                    <div id="forumImgPreview" class="forum-img-preview"></div>
+                    <div class="forum-compose-actions">
+                        <button class="forum-img-btn" title="Adicionar imagem" onclick="document.getElementById('forumImgInput').click()">🖼</button>
+                        <input type="file" id="forumImgInput" accept="image/*" multiple hidden onchange="previewForumImages(this)">
+                        <button class="forum-post-btn" onclick="submitForumPost()">Publicar</button>
+                    </div>
+                </div>
+
+                <!-- Feed -->
+                <div id="forumFeed"></div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Controller HUD -->
+    <div class="controller-hud" id="controllerHud"></div>
+
+    <!-- Modal Regras -->
+    <div class="forum-rules-modal" id="forumRulesModal">
+        <div class="forum-rules-box">
+            <h3>📋 Diretrizes de Postagem</h3>
+            <ul>
+                <li>Não poste conteúdo explícito ou impróprio</li>
+                <li>Não poste conteúdo preconceituoso ou de ataques</li>
+                <li>Seja respeitoso com todos os membros</li>
+                <li>Não faça flood nos comentários dos posts</li>
+                <li>Não poste conteúdo enganoso ou de propaganda</li>
+            </ul>
+            <button class="forum-rules-close" onclick="document.getElementById('forumRulesModal').classList.remove('open')">Entendido</button>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+    <script>
+        const FORUM_KEY = 'sagile_forum_posts';
+        let forumPendingImages = [];
+
+        function loadForumPosts() {
+            try { return JSON.parse(localStorage.getItem(FORUM_KEY)) || []; } catch { return []; }
+        }
+        function saveForumPosts(posts) {
+            localStorage.setItem(FORUM_KEY, JSON.stringify(posts));
+        }
+
+        function previewForumImages(input) {
+            const preview = document.getElementById('forumImgPreview');
+            Array.from(input.files).forEach(file => {
+                const reader = new FileReader();
+                reader.onload = e => {
+                    forumPendingImages.push(e.target.result);
+                    const img = document.createElement('img');
+                    img.src = e.target.result;
+                    preview.appendChild(img);
+                };
+                reader.readAsDataURL(file);
+            });
+            input.value = '';
+        }
+
+        function submitForumPost() {
+            const text = document.getElementById('forumPostText').value.trim();
+            if (!text && !forumPendingImages.length) return;
+            const profile = (() => { try { return JSON.parse(localStorage.getItem('sagile_profile')) || {}; } catch { return {}; } })();
+            const post = {
+                id: Date.now(),
+                author: profile.name || 'RODRIGO',
+                avatar: profile.avatar || 'https://mir-s3-cdn-cf.behance.net/projects/404/88290a147473651.Y3JvcCwyOTAwLDIyNjgsMCwzMzc.jpg',
+                text,
+                images: [...forumPendingImages],
+                time: new Date().toLocaleString('pt-BR'),
+                likes: 0,
+                rating: 0
+            };
+            const posts = loadForumPosts();
+            posts.unshift(post);
+            saveForumPosts(posts);
+            document.getElementById('forumPostText').value = '';
+            document.getElementById('forumImgPreview').innerHTML = '';
+            forumPendingImages = [];
+            renderForumFeed();
+        }
+
+        function renderForumFeed() {
+            const feed = document.getElementById('forumFeed');
+            const posts = loadForumPosts();
+            if (!posts.length) {
+                feed.innerHTML = '<p style="color:var(--text-secondary);text-align:center;padding:40px;">Nenhuma postagem ainda. Seja o primeiro!</p>';
+                return;
+            }
+            feed.innerHTML = '';
+            posts.forEach(post => {
+                const el = document.createElement('div');
+                el.className = 'forum-post';
+                const imgs = (post.images || []).map(src => `<img src="${src}" onclick="window.open('${src}','_blank')">`).join('');
+                const stars = [1,2,3,4,5].map(s =>
+                    `<span class="forum-star ${s <= post.rating ? 'active' : ''}" onclick="ratePost(${post.id},${s})">★</span>`
+                ).join('');
+                el.innerHTML = `
+                    <div class="forum-post-header">
+                        <img class="forum-post-avatar" src="${post.avatar}" alt="">
+                        <span class="forum-post-author">${post.author}</span>
+                        <span class="forum-post-time">${post.time}</span>
+                    </div>
+                    ${post.text ? `<div class="forum-post-text">${post.text}</div>` : ''}
+                    ${imgs ? `<div class="forum-post-images">${imgs}</div>` : ''}
+                    <div class="forum-post-footer">
+                        <button class="forum-like-btn" onclick="likePost(${post.id}, this)">👍 ${post.likes}</button>
+                        <div class="forum-rating">${stars}</div>
+                        <button class="forum-delete-btn" onclick="deletePost(${post.id})">🗑 Deletar</button>
+                    </div>
+                `;
+                feed.appendChild(el);
+            });
+        }
+
+        function deletePost(id) {
+            if (!confirm('Deletar esta postagem?')) return;
+            const posts = loadForumPosts().filter(p => p.id !== id);
+            saveForumPosts(posts);
+            renderForumFeed();
+        }
+
+        function likePost(id, btn) {
+            const posts = loadForumPosts();
+            const p = posts.find(p => p.id === id);
+            if (!p) return;
+            p.likes++;
+            saveForumPosts(posts);
+            btn.classList.add('liked');
+            btn.innerHTML = `👍 ${p.likes}`;
+        }
+
+        function ratePost(id, stars) {
+            const posts = loadForumPosts();
+            const p = posts.find(p => p.id === id);
+            if (!p) return;
+            p.rating = stars;
+            saveForumPosts(posts);
+            renderForumFeed();
+        }
+
+        function toggleProfileDropdown() {
+            document.getElementById('profileDropdown')?.classList.toggle('show');
+        }
+        document.addEventListener('click', e => {
+            const c = document.querySelector('.user-avatar-container');
+            const d = document.getElementById('profileDropdown');
+            if (c && d && !c.contains(e.target)) d.classList.remove('show');
+        });
+        function exitApplication() {
+            if (window.electronAPI) window.electronAPI.quit(); else window.close();
+        }
+
+        document.addEventListener('DOMContentLoaded', renderForumFeed);
+    </script>
+</body>
+</html>

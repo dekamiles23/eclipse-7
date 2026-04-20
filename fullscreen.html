@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eclipse-7 - Full Gaming Mode</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="icon" href="favicon.png">
+    <style>
+        /* ===== FULLSCREEN LIBRARY ===== */
+        .fs-library-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 18px 28px 10px;
+            position: relative;
+            z-index: 2;
+        }
+        .fs-library-title { font-size: 20px; font-weight: 700; color: var(--neon-blue); letter-spacing: 2px; text-transform: uppercase; }
+        .fs-view-btns { display: flex; gap: 8px; }
+        .fs-view-btn {
+            background: rgba(0,212,255,0.08); border: 1px solid rgba(0,212,255,0.25);
+            color: var(--text-secondary); width: 36px; height: 36px; border-radius: 8px;
+            cursor: pointer; display: flex; align-items: center; justify-content: center;
+            font-size: 16px; transition: all 0.2s;
+        }
+        .fs-view-btn.active, .fs-view-btn:hover { background: rgba(0,212,255,0.2); color: var(--neon-blue); border-color: var(--neon-blue); }
+
+        /* Grade */
+        .fs-games-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            gap: 16px;
+            padding: 10px 28px 28px;
+            overflow-y: auto;
+            max-height: calc(100vh - 200px);
+        }
+        .fs-game-tile {
+            position: relative; border-radius: 10px; overflow: hidden;
+            background: rgba(26,31,58,0.8); border: 2px solid transparent;
+            cursor: pointer; transition: all 0.2s; aspect-ratio: 2/3;
+            display: flex; flex-direction: column;
+        }
+        .fs-game-tile:hover, .fs-game-tile.focused {
+            border-color: var(--neon-blue);
+            box-shadow: 0 0 20px rgba(0,212,255,0.4);
+            transform: scale(1.04);
+        }
+        .fs-game-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .fs-game-tile-fallback {
+            width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
+            font-size: 2.5rem; font-weight: 700; color: rgba(0,212,255,0.4);
+            background: linear-gradient(160deg,#1a2040,#0a0e27);
+        }
+        .fs-game-tile-name {
+            position: absolute; bottom: 0; left: 0; right: 0;
+            background: linear-gradient(transparent, rgba(0,0,0,0.85));
+            padding: 20px 8px 8px; font-size: 11px; font-weight: 600;
+            color: #fff; text-align: center; line-height: 1.3;
+        }
+        .fs-game-tile-play {
+            position: absolute; top: 6px; right: 6px;
+            background: rgba(0,212,255,0.85); border: none; border-radius: 50%;
+            width: 28px; height: 28px; cursor: pointer; display: none;
+            align-items: center; justify-content: center; font-size: 12px; color: #000;
+        }
+        .fs-game-tile:hover .fs-game-tile-play, .fs-game-tile.focused .fs-game-tile-play { display: flex; }
+
+        /* Lista */
+        .fs-games-list {
+            display: flex; flex-direction: column; gap: 6px;
+            padding: 10px 28px 28px; overflow-y: auto; max-height: calc(100vh - 200px);
+        }
+        .fs-game-row {
+            display: flex; align-items: center; gap: 14px;
+            background: rgba(26,31,58,0.7); border: 1px solid rgba(0,212,255,0.15);
+            border-radius: 10px; padding: 10px 16px; cursor: pointer; transition: all 0.2s;
+        }
+        .fs-game-row:hover, .fs-game-row.focused { border-color: var(--neon-blue); background: rgba(0,212,255,0.08); }
+        .fs-game-row-icon {
+            width: 40px; height: 40px; border-radius: 6px; overflow: hidden;
+            background: linear-gradient(160deg,#1a2040,#0a0e27); flex-shrink: 0;
+            display: flex; align-items: center; justify-content: center; font-size: 1.2rem; color: rgba(0,212,255,0.5);
+        }
+        .fs-game-row-icon img { width: 100%; height: 100%; object-fit: cover; }
+        .fs-game-row-name { flex: 1; font-weight: 600; font-size: 14px; color: var(--text-primary); }
+        .fs-game-row-ext { font-size: 11px; color: var(--text-secondary); background: rgba(0,212,255,0.1); padding: 2px 8px; border-radius: 10px; }
+        .fs-game-row-play {
+            background: linear-gradient(135deg,var(--neon-blue),var(--neon-purple));
+            border: none; border-radius: 8px; padding: 6px 14px; color: #fff;
+            font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap;
+        }
+
+        /* Card lateral de detalhes */
+        .fs-game-detail-panel {
+            position: fixed; top: 80px; right: -420px; width: 380px;
+            height: calc(100vh - 80px); background: linear-gradient(135deg,rgba(10,14,39,0.97),rgba(26,31,58,0.95));
+            border-left: 1px solid rgba(0,212,255,0.3); z-index: 200;
+            transition: right 0.35s cubic-bezier(0.4,0,0.2,1);
+            display: flex; flex-direction: column; overflow-y: auto;
+            backdrop-filter: blur(20px);
+        }
+        .fs-game-detail-panel.open { right: 0; }
+        .fs-detail-banner { width: 100%; height: 160px; object-fit: cover; display: block; }
+        .fs-detail-banner-fallback {
+            width: 100%; height: 160px; background: linear-gradient(135deg,var(--neon-blue),var(--neon-purple));
+            display: flex; align-items: center; justify-content: center; font-size: 3rem; color: rgba(255,255,255,0.3);
+        }
+        .fs-detail-cover-row { display: flex; gap: 14px; padding: 14px 16px 0; align-items: flex-end; margin-top: -50px; }
+        .fs-detail-cover { width: 80px; height: 110px; border-radius: 8px; object-fit: cover; border: 2px solid var(--neon-blue); flex-shrink: 0; background: #111; }
+        .fs-detail-title-block { flex: 1; }
+        .fs-detail-title { font-size: 16px; font-weight: 700; color: #fff; margin-bottom: 4px; line-height: 1.3; }
+        .fs-detail-ext { font-size: 11px; color: var(--neon-blue); }
+        .fs-detail-body { padding: 14px 16px; flex: 1; }
+        .fs-detail-desc { font-size: 13px; color: var(--text-secondary); line-height: 1.6; margin-bottom: 14px; }
+        .fs-detail-actions { display: flex; gap: 10px; margin-top: auto; padding: 14px 16px; border-top: 1px solid rgba(0,212,255,0.15); }
+        .fs-detail-play-btn {
+            flex: 1; background: linear-gradient(135deg,var(--neon-blue),var(--neon-purple));
+            border: none; border-radius: 10px; padding: 12px; color: #fff;
+            font-size: 14px; font-weight: 700; cursor: pointer;
+        }
+        .fs-detail-close-btn {
+            background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 10px; padding: 12px 16px; color: var(--text-secondary);
+            font-size: 13px; cursor: pointer;
+        }
+        .fs-detail-close-btn:hover { background: rgba(255,0,110,0.15); color: var(--neon-pink); border-color: var(--neon-pink); }
+
+        /* Empty state */
+        .fs-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 300px; color: var(--text-secondary); gap: 12px; }
+        .fs-empty span { font-size: 48px; opacity: 0.3; }
+
+        /* ===== CONTEXT MENU ===== */
+        .fs-ctx-menu {
+            position: fixed; z-index: 9999;
+            background: rgba(15,18,40,0.98);
+            border: 1px solid rgba(0,212,255,0.35);
+            border-radius: 10px;
+            padding: 6px 0;
+            min-width: 200px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.6);
+            backdrop-filter: blur(16px);
+            display: none;
+        }
+        .fs-ctx-menu.open { display: block; }
+        .fs-ctx-item {
+            display: flex; align-items: center; gap: 10px;
+            padding: 10px 16px; font-size: 13px; color: var(--text-primary);
+            cursor: pointer; transition: background 0.15s;
+            border: none; background: none; width: 100%; text-align: left;
+        }
+        .fs-ctx-item:hover { background: rgba(0,212,255,0.12); color: var(--neon-blue); }
+        .fs-ctx-item span { font-size: 16px; }
+    </style>
+</head>
+<body class="fullscreen-body">
+    <!-- Fade overlay -->
+    <div id="pageFade" style="position:fixed;inset:0;background:#000;z-index:99999;pointer-events:none;"></div>
+    <div data-bg-overlay style="position:fixed;inset:0;background-image:url('https://images.unsplash.com/photo-1542751371-adc38448a05e?w=1920&h=1080&fit=crop');background-size:cover;background-position:center;z-index:0;pointer-events:none;"></div>
+
+    <!-- BGM -->
+    <audio id="bgm" src="bgmsc1.mp3" loop autoplay style="display:none;"></audio>
+
+    <!-- Main Console Interface -->
+    <div class="console-interface">
+        <nav class="console-nav">
+            <div class="nav-left">
+                <div class="logo-container">
+                    <div class="logo-text">ECLIPSE-7</div>
+                </div>
+            </div>
+            <div class="nav-center">
+                <div class="nav-tabs">
+                    <button class="nav-tab active"><i class="lucide lucide-gamepad2"></i><span>Biblioteca</span></button>
+                    <button class="nav-tab" onclick="window.location.href='loja.html';"><i class="lucide lucide-shopping-cart"></i><span>Loja</span></button>
+                    <button class="nav-tab" onclick="window.location.href='comunidade.html';"><i class="lucide lucide-users"></i><span>Comunidade</span></button>
+                    <button class="nav-tab" onclick="window.location.href='configuracoes.html';"><i class="lucide lucide-settings"></i><span>Configurações</span></button>
+                </div>
+            </div>
+            <div class="nav-right">
+                <div class="user-profile">
+                    <div class="user-avatar-container" onclick="toggleProfileDropdown()">
+                        <img src="https://mir-s3-cdn-cf.behance.net/projects/404/88290a147473651.Y3JvcCwyOTAwLDIyNjgsMCwzMzc.jpg" alt="User Avatar" class="user-avatar">
+                        <div class="profile-dropdown" id="profileDropdown">
+                            <a href="#" class="dropdown-item" onclick="editProfile(event)"><i class="lucide lucide-edit"></i> Editar Perfil</a>
+                            <a href="#" class="dropdown-item" onclick="editStatus(event)"><i class="lucide lucide-smile"></i> Editar Status</a>
+                            <a href="#" class="dropdown-item" onclick="manageDevices(event)"><i class="lucide lucide-smartphone"></i> Dispositivos</a>
+                            <div class="separator"></div>
+                            <a href="#" class="dropdown-item toggle-item" onclick="toggleDiscordPresence(event)"><i class="lucide lucide-radio"></i> Discord Rich Presence: <span class="toggle-state">ON</span></a>
+                        </div>
+                    </div>
+                    <div class="user-info">
+                        <div class="username">RODRIGO</div>
+                        <div class="user-status">Online</div>
+                    </div>
+                    <button class="back-btn" onclick="goBackToIndex()"><i class="lucide lucide-arrow-left"></i></button>
+                </div>
+                <button class="exit-btn" onclick="goBackToIndex()">
+                    <i class="lucide lucide-log-out"></i><span>Sair</span>
+                </button>
+            </div>
+        </nav>
+
+        <main class="console-main" style="overflow-y:auto;">
+            <!-- Biblioteca Header -->
+            <div class="fs-library-header">
+                <h2 class="fs-library-title">SUA BIBLIOTECA</h2>
+                <div class="fs-view-btns">
+                    <button class="fs-view-btn active" id="btnViewGrid" title="Modo Grade" onclick="setFsView('grid')">⊞</button>
+                    <button class="fs-view-btn" id="btnViewList" title="Modo Lista" onclick="setFsView('list')">☰</button>
+                    <span class="filter-dropdown-wrap">
+                        <button class="filter-icon-btn" id="fsFilterBtn" title="Filtrar" onclick="toggleFilterPanel('fsFilterPanel',this)">⚙</button>
+                        <div class="filter-dropdown-panel" id="fsFilterPanel">
+                            <label>Buscar por nome</label>
+                            <input type="text" id="fsFilterName" placeholder="Nome do jogo..." oninput="applyFsFilter()">
+                            <label>Categoria</label>
+                            <select id="fsFilterCat" onchange="applyFsFilter()">
+                                <option value="">Todas</option>
+                                <option value="premium">Premium</option>
+                                <option value="gratuito">Gratuito</option>
+                                <option value="demo">Demo</option>
+                            </select>
+                            <label>Plataforma</label>
+                            <select id="fsFilterPlat" onchange="applyFsFilter()">
+                                <option value="">Todas</option>
+                                <option value="ps2">PlayStation 2</option>
+                                <option value="ps1">PlayStation 1</option>
+                                <option value="pc">PC</option>
+                                <option value="xbox">Xbox</option>
+                            </select>
+                            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin-top:10px;">
+                                <input type="checkbox" id="fsFilterFavOnly" onchange="applyFsFilter()">
+                                Apenas favoritos
+                            </label>
+                        </div>
+                    </span>
+                </div>
+            </div>
+
+            <!-- Grade -->
+            <div class="fs-games-grid" id="fsGamesGrid"></div>
+            <!-- Lista -->
+            <div class="fs-games-list" id="fsGamesList" style="display:none;"></div>
+        </main>
+    </div>
+
+    <!-- Card lateral de detalhes -->
+    <div class="fs-game-detail-panel" id="fsDetailPanel">
+        <div id="fsDetailBannerWrap"></div>
+        <div class="fs-detail-cover-row">
+            <img class="fs-detail-cover" id="fsDetailCover" src="" alt="">
+            <div class="fs-detail-title-block">
+                <div class="fs-detail-title" id="fsDetailTitle"></div>
+                <div class="fs-detail-ext" id="fsDetailExt"></div>
+            </div>
+        </div>
+        <div class="fs-detail-body">
+            <p class="fs-detail-desc" id="fsDetailDesc">Carregando informações...</p>
+        </div>
+        <div class="fs-detail-actions">
+            <button class="fs-detail-play-btn" id="fsDetailPlayBtn">▶ Jogar</button>
+            <button class="fs-detail-close-btn" onclick="closeFsDetail()">✕ Fechar</button>
+        </div>
+    </div>
+
+    <!-- Controller HUD -->
+    <div class="controller-hud" id="controllerHud"></div>
+
+    <!-- Context Menu -->
+    <div class="fs-ctx-menu" id="fsCtxMenu">
+        <button class="fs-ctx-item" onclick="fsCtxAction('cover')"><span>🖼</span> Alterar Capa</button>
+        <button class="fs-ctx-item" onclick="fsCtxAction('icon')"><span>🎮</span> Alterar Ícone</button>
+        <button class="fs-ctx-item" onclick="fsCtxAction('banner')"><span>🏞</span> Alterar Banner</button>
+        <button class="fs-ctx-item" onclick="fsCtxAction('desc')"><span>📝</span> Alterar Descrição</button>
+        <button class="fs-ctx-item" onclick="fsCtxAction('intro')"><span>🎥</span> Intro de vídeo</button>
+        <button class="fs-ctx-item" onclick="fsCtxAction('favorite')"><span id="fsCtxFavIcon">♥</span> <span id="fsCtxFavLabel">Favoritar jogo</span></button>
+    </div>
+
+    <!-- Inputs ocultos para seleção de imagem -->
+    <input type="file" id="fsFileInputCover"  accept="image/*" hidden>
+    <input type="file" id="fsFileInputIcon"   accept="image/*" hidden>
+    <input type="file" id="fsFileInputBanner" accept="image/*" hidden>
+
+    <script src="script.js"></script>
+    <script src="transition.js"></script>
+    <script src="gameData.js"></script>
+    <script>
+        // Aplicar tema salvo
+        (function(){
+            try{
+                var saved = localStorage.getItem('sagile_theme');
+                if(saved==='claro'){
+                    document.body.classList.add('theme-light');
+                    var nav = document.querySelector('.console-nav');
+                    if(nav) nav.style.borderBottomColor='#fff';
+                }
+            }catch(e){}
+        })();
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const bgm = document.getElementById('bgm');
+            if (bgm) bgm.volume = 0.3;
+        });
+
+        // ===== ESTADO =====
+        let fsItems = [];
+        let fsAllItems = []; // todos os itens sem filtro
+        let fsEmulators = [];
+        let fsFocusIdx = 0;
+        let fsViewMode = 'grid';
+        let fsDetailItem = null;
+
+        // ===== CARREGAR BIBLIOTECA =====
+        async function loadFsLibrary() {
+            if (!window.sagileExtensions) { renderFsEmpty(); return; }
+            const [libR, emuR] = await Promise.all([
+                window.sagileExtensions.getLibrary(),
+                window.sagileExtensions.getEmulators()
+            ]);
+            fsAllItems = (libR.ok && libR.data?.items) ? libR.data.items.filter(i => !i.hidden) : [];
+            fsEmulators = (emuR.ok && emuR.data?.emulators) ? emuR.data.emulators : [];
+            // Enriquecer com gameId e dados de favorito
+            if (window.GameData) {
+                const gd = await window.GameData.loadGameData();
+                fsAllItems = fsAllItems.map(it => {
+                    const gid = window.GameData.gameIdFromItem(it);
+                    const entry = gd[gid] || {};
+                    return { ...it, gameId: gid, favorite: !!entry.favorite };
+                });
+            }
+            fsItems = [...fsAllItems];
+            renderFsLibrary();
+        }
+
+        // ===== FILTRO =====
+        async function applyFsFilter() {
+            const name = (document.getElementById('fsFilterName')?.value || '').toLowerCase();
+            const cat  = document.getElementById('fsFilterCat')?.value || '';
+            const plat = document.getElementById('fsFilterPlat')?.value || '';
+            const favOnly = document.getElementById('fsFilterFavOnly')?.checked || false;
+            fsItems = fsAllItems.filter(it => {
+                const title = (it.title || it.displayName || it.path.split(/[\\\/]/).pop()).toLowerCase();
+                if (name && !title.includes(name)) return false;
+                if (cat && it.category !== cat) return false;
+                if (plat && it.platform !== plat) return false;
+                if (favOnly && !it.favorite) return false;
+                return true;
+            });
+            fsFocusIdx = 0;
+            renderFsLibrary();
+        }
+
+        function renderFsEmpty() {
+            document.getElementById('fsGamesGrid').innerHTML = '<div class="fs-empty"><span>🎮</span><p>Nenhum jogo na biblioteca</p></div>';
+        }
+
+        function renderFsLibrary() {
+            renderFsGrid();
+            renderFsList();
+        }
+
+        async function renderFsGrid() {
+            const grid = document.getElementById('fsGamesGrid');
+            grid.innerHTML = '';
+            if (!fsItems.length) { grid.innerHTML = '<div class="fs-empty"><span>🎮</span><p>Nenhum jogo na biblioteca</p></div>'; return; }
+            for (let i = 0; i < fsItems.length; i++) {
+                const it = fsItems[i];
+                const title = it.title || it.displayName || it.path.split(/[\\\/]/).pop();
+                const tile = document.createElement('div');
+                tile.className = 'fs-game-tile';
+                tile.dataset.idx = i;
+                tile.innerHTML = `
+                    <div class="fs-game-tile-fallback" id="fsFallback${i}">${title[0].toUpperCase()}</div>
+                    <button class="fs-game-tile-play" onclick="event.stopPropagation();fsLaunch(${i})">▶</button>
+                    <div class="fs-game-tile-name">${title}</div>
+                `;
+                tile.onclick = () => openFsDetail(i);
+                tile.addEventListener('contextmenu', e => { e.preventDefault(); openFsCtxMenu(e, i); });
+                grid.appendChild(tile);
+                // Capa
+                if (it.localCoverPath && window.sagileExtensions) {
+                    window.sagileExtensions.toFileUrl(it.localCoverPath).then(fr => {
+                        if (!fr.ok) return;
+                        const fallback = document.getElementById(`fsFallback${i}`);
+                        if (!fallback) return;
+                        const img = document.createElement('img');
+                        img.src = fr.url; img.alt = title;
+                        fallback.parentNode.insertBefore(img, fallback);
+                        fallback.style.display = 'none';
+                    });
+                } else {
+                    // Busca capa online pelo nome
+                    fetchGameCover(title).then(url => {
+                        if (!url) return;
+                        const fallback = document.getElementById(`fsFallback${i}`);
+                        if (!fallback) return;
+                        const img = document.createElement('img');
+                        img.src = url; img.alt = title;
+                        img.onerror = () => img.remove();
+                        fallback.parentNode.insertBefore(img, fallback);
+                        fallback.style.display = 'none';
+                    });
+                }
+            }
+            updateFsFocus();
+        }
+
+        function renderFsList() {
+            const list = document.getElementById('fsGamesList');
+            list.innerHTML = '';
+            if (!fsItems.length) return;
+            fsItems.forEach((it, i) => {
+                const title = it.title || it.displayName || it.path.split(/[\\\/]/).pop();
+                const ext = (it.extension || '').toUpperCase();
+                const row = document.createElement('div');
+                row.className = 'fs-game-row';
+                row.dataset.idx = i;
+                row.innerHTML = `
+                    <div class="fs-game-row-icon" id="fsRowIcon${i}">${title[0].toUpperCase()}</div>
+                    <span class="fs-game-row-name">${title}</span>
+                    <span class="fs-game-row-ext">${ext}</span>
+                    <button class="fs-game-row-play" onclick="event.stopPropagation();fsLaunch(${i})">▶ Jogar</button>
+                `;
+                row.onclick = () => openFsDetail(i);
+                row.addEventListener('contextmenu', e => { e.preventDefault(); openFsCtxMenu(e, i); });
+                list.appendChild(row);
+                if (it.localCoverPath && window.sagileExtensions) {
+                    window.sagileExtensions.toFileUrl(it.localCoverPath).then(fr => {
+                        if (!fr.ok) return;
+                        const icon = document.getElementById(`fsRowIcon${i}`);
+                        if (icon) { icon.innerHTML = `<img src="${fr.url}" alt="">`; }
+                    });
+                }
+            });
+        }
+
+        // ===== MODO DE VISUALIZAÇÃO =====
+        function setFsView(mode) {
+            fsViewMode = mode;
+            document.getElementById('fsGamesGrid').style.display = mode === 'grid' ? 'grid' : 'none';
+            document.getElementById('fsGamesList').style.display = mode === 'list' ? 'flex' : 'none';
+            document.getElementById('btnViewGrid').classList.toggle('active', mode === 'grid');
+            document.getElementById('btnViewList').classList.toggle('active', mode === 'list');
+        }
+
+        // ===== FOCO / NAVEGAÇÃO POR SETAS =====
+        function updateFsFocus() {
+            const container = fsViewMode === 'grid' ? document.getElementById('fsGamesGrid') : document.getElementById('fsGamesList');
+            container.querySelectorAll('.fs-game-tile,.fs-game-row').forEach((el, i) => {
+                el.classList.toggle('focused', i === fsFocusIdx);
+            });
+        }
+
+        document.addEventListener('keydown', e => {
+            if (!fsItems.length) return;
+            const cols = Math.floor(document.getElementById('fsGamesGrid').offsetWidth / 156) || 1;
+            if (e.key === 'ArrowRight' && fsViewMode === 'grid') { fsFocusIdx = Math.min(fsFocusIdx + 1, fsItems.length - 1); updateFsFocus(); e.preventDefault(); }
+            else if (e.key === 'ArrowLeft' && fsViewMode === 'grid') { fsFocusIdx = Math.max(fsFocusIdx - 1, 0); updateFsFocus(); e.preventDefault(); }
+            else if (e.key === 'ArrowDown') { fsFocusIdx = Math.min(fsFocusIdx + (fsViewMode === 'grid' ? cols : 1), fsItems.length - 1); updateFsFocus(); e.preventDefault(); }
+            else if (e.key === 'ArrowUp') { fsFocusIdx = Math.max(fsFocusIdx - (fsViewMode === 'grid' ? cols : 1), 0); updateFsFocus(); e.preventDefault(); }
+            else if (e.key === 'Enter') { openFsDetail(fsFocusIdx); e.preventDefault(); }
+            else if (e.key === 'Escape') { closeFsDetail(); }
+        });
+
+        // ===== CARD DE DETALHES =====
+        async function openFsDetail(idx) {
+            fsFocusIdx = idx;
+            updateFsFocus();
+            const it = fsItems[idx];
+            if (!it) return;
+            fsDetailItem = it;
+            const title = it.title || it.displayName || it.path.split(/[\\\/]/).pop();
+            const ext = (it.extension || '').toUpperCase();
+
+            document.getElementById('fsDetailTitle').textContent = title;
+            document.getElementById('fsDetailExt').textContent = ext;
+            document.getElementById('fsDetailDesc').textContent = 'Carregando informações...';
+
+            // Capa
+            const coverEl = document.getElementById('fsDetailCover');
+            coverEl.src = '';
+            if (it.localCoverPath && window.sagileExtensions) {
+                const fr = await window.sagileExtensions.toFileUrl(it.localCoverPath);
+                if (fr.ok) coverEl.src = fr.url;
+            } else {
+                const url = await fetchGameCover(title);
+                if (url) coverEl.src = url;
+            }
+
+            // Banner
+            const bannerWrap = document.getElementById('fsDetailBannerWrap');
+            const bannerUrl = await fetchGameBanner(title);
+            if (bannerUrl) {
+                bannerWrap.innerHTML = `<img class="fs-detail-banner" src="${bannerUrl}" alt="" onerror="this.parentNode.innerHTML='<div class=fs-detail-banner-fallback>🎮</div>'">`;
+            } else {
+                bannerWrap.innerHTML = '<div class="fs-detail-banner-fallback">🎮</div>';
+            }
+
+            // Descrição via RAWG
+            fetchGameInfo(title).then(info => {
+                document.getElementById('fsDetailDesc').textContent = info || 'Sem descrição disponível.';
+            });
+
+            // Botão jogar
+            document.getElementById('fsDetailPlayBtn').onclick = () => fsLaunch(idx);
+
+            document.getElementById('fsDetailPanel').classList.add('open');
+        }
+
+        function closeFsDetail() {
+            document.getElementById('fsDetailPanel').classList.remove('open');
+            fsDetailItem = null;
+        }
+
+        // ===== LANÇAR JOGO =====
+        function fsLaunch(idx) {
+            const it = fsItems[idx];
+            if (!it) return;
+            const gameId = (window.GameData && window.GameData.gameIdFromItem(it)) || it.gameId;
+            const ext = (it.extension || '').toLowerCase();
+
+            const doLaunch = async () => {
+                if (it.type === 'exe' || ext === '.exe') {
+                    await window.sagileExtensions?.launchItem({ path: it.path, type: 'exe', gameId });
+                    return;
+                }
+                const compatibles = fsEmulators.filter(em =>
+                    Array.isArray(em.supportedExtensions) &&
+                    em.supportedExtensions.some(e => (e.startsWith('.') ? e : '.' + e) === ext)
+                );
+                if (!compatibles.length) { alert('Nenhum emulador para "' + ext + '". Cadastre em Ferramentas → Extensões.'); return; }
+                if (compatibles.length === 1) {
+                    await window.sagileExtensions?.launchItem({ path: it.path, type: it.type || 'rom', emulatorId: compatibles[0].id, gameId });
+                    return;
+                }
+                const choice = prompt('Qual emulador?\n' + compatibles.map((e, i) => `${i+1}. ${e.name}`).join('\n') + '\n\nDigite o número:');
+                const i = parseInt(choice) - 1;
+                if (isNaN(i) || i < 0 || i >= compatibles.length) return;
+                await window.sagileExtensions?.launchItem({ path: it.path, type: it.type || 'rom', emulatorId: compatibles[i].id, gameId });
+            };
+
+            if (window.GameData) {
+                window.GameData.playIntroAndLaunch(it, [], doLaunch).catch(err => alert(err.message));
+            } else {
+                doLaunch().catch(err => alert(err.message));
+            }
+        }
+
+        // ===== CAPAS / INFO ONLINE =====
+        async function fetchGameCover(title) {
+            try {
+                const q = encodeURIComponent(title.replace(/\.[^.]+$/, ''));
+                const r = await fetch(`https://api.rawg.io/api/games?key=&search=${q}&page_size=1`);
+                if (!r.ok) return null;
+                const d = await r.json();
+                return d.results?.[0]?.background_image || null;
+            } catch { return null; }
+        }
+
+        async function fetchGameBanner(title) {
+            return fetchGameCover(title);
+        }
+
+        async function fetchGameInfo(title) {
+            try {
+                const q = encodeURIComponent(title.replace(/\.[^.]+$/, ''));
+                const r = await fetch(`https://api.rawg.io/api/games?key=&search=${q}&page_size=1`);
+                if (!r.ok) return null;
+                const d = await r.json();
+                const g = d.results?.[0];
+                if (!g) return null;
+                return `${g.name || title} • ${g.released || ''} • ⭐ ${g.rating || '?'}/5`;
+            } catch { return null; }
+        }
+
+        // ===== MENU DE CONTEXTO (BOTÃO DIREITO) =====
+        let fsCtxIdx = -1;
+
+        function openFsCtxMenu(e, idx) {
+            fsCtxIdx = idx;
+            const it = fsItems[idx];
+            const menu = document.getElementById('fsCtxMenu');
+            menu.classList.add('open');
+            const x = Math.min(e.clientX, window.innerWidth - 220);
+            const y = Math.min(e.clientY, window.innerHeight - 220);
+            menu.style.left = x + 'px';
+            menu.style.top  = y + 'px';
+            // Atualiza label de favorito
+            if (it && window.GameData) {
+                window.GameData.isFavorite(it.gameId || window.GameData.gameIdFromItem(it)).then(fav => {
+                    const icon = document.getElementById('fsCtxFavIcon');
+                    const label = document.getElementById('fsCtxFavLabel');
+                    if (icon) icon.textContent = fav ? '♥' : '♡';
+                    if (label) label.textContent = fav ? 'Desfavoritar' : 'Favoritar jogo';
+                });
+            }
+        }
+
+        function closeFsCtxMenu() {
+            document.getElementById('fsCtxMenu').classList.remove('open');
+        }
+
+        // Fecha ao clicar fora
+        document.addEventListener('click', e => {
+            if (!e.target.closest('#fsCtxMenu')) closeFsCtxMenu();
+        });
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape') closeFsCtxMenu();
+        });
+
+        function fsCtxAction(type) {
+            closeFsCtxMenu();
+            const it = fsItems[fsCtxIdx];
+            if (!it) return;
+
+            if (type === 'favorite') {
+                if (!window.GameData) return;
+                const gameId = it.gameId || window.GameData.gameIdFromItem(it);
+                window.GameData.toggleFavorite(gameId).then(isFav => {
+                    it.favorite = isFav;
+                    // Atualiza em fsAllItems também
+                    const orig = fsAllItems.find(x => x.path === it.path);
+                    if (orig) orig.favorite = isFav;
+                    showToast(isFav ? '♥ Adicionado aos favoritos' : '♡ Removido dos favoritos', 'info');
+                });
+                return;
+            }
+
+            if (type === 'intro') {
+                if (!window.sagileExtensions) return;
+                window.sagileExtensions.pickVideo().then(r => {
+                    if (!r.ok) return;
+                    const gameId = it.gameId || (window.GameData && window.GameData.gameIdFromItem(it));
+                    if (window.GameData) window.GameData.setIntroVideo(gameId, r.path);
+                    showToast('🎥 Intro de vídeo definida', 'success');
+                });
+                return;
+            }
+
+            if (type === 'desc') {
+                const current = it._customDesc || '';
+                const val = prompt('Nova descrição para "' + (it.title || it.path.split(/[\\\/]/).pop()) + '":', current);
+                if (val === null) return;
+                it._customDesc = val;
+                // Salva via patchLibraryItem
+                window.sagileExtensions?.patchLibraryItem({ itemPath: it.path, patch: { displayName: it.displayName, _customDesc: val } })
+                    .then(() => { if (fsDetailItem?.path === it.path) document.getElementById('fsDetailDesc').textContent = val || 'Sem descrição.'; })
+                    .catch(() => {});
+                return;
+            }
+
+            // Para capa, ícone e banner — abre explorador de arquivos
+            const inputId = { cover: 'fsFileInputCover', icon: 'fsFileInputIcon', banner: 'fsFileInputBanner' }[type];
+            const input = document.getElementById(inputId);
+            if (!input) return;
+
+            // Remove listener anterior
+            input.onchange = null;
+            input.value = '';
+            input.onchange = async function() {
+                const file = this.files[0];
+                if (!file || !window.sagileExtensions) return;
+
+                // Usa pickImageFile do IPC para obter o caminho real no Electron
+                // Como o input HTML não dá o path real, usamos o IPC nativo
+                const result = await window.sagileExtensions.pickImageFile();
+                if (!result.ok) return;
+                const sourcePath = result.path;
+
+                if (type === 'cover' || type === 'icon') {
+                    const r = await window.sagileExtensions.applyCustomCover({ itemPath: it.path, sourcePath });
+                    if (!r.ok) { alert('Erro: ' + r.error); return; }
+                    it.localCoverPath = r.localCoverPath;
+                    // Atualiza visual do tile
+                    const fr = await window.sagileExtensions.toFileUrl(r.localCoverPath);
+                    if (!fr.ok) return;
+                    if (type === 'cover') {
+                        const fallback = document.getElementById(`fsFallback${fsCtxIdx}`);
+                        if (fallback) {
+                            let img = fallback.parentNode.querySelector('img:not(.fs-game-tile-play)');
+                            if (!img) { img = document.createElement('img'); img.alt = ''; fallback.parentNode.insertBefore(img, fallback); fallback.style.display = 'none'; }
+                            img.src = fr.url;
+                        }
+                        // Atualiza card de detalhes se aberto
+                        if (fsDetailItem?.path === it.path) document.getElementById('fsDetailCover').src = fr.url;
+                    }
+                    if (type === 'icon') {
+                        const icon = document.getElementById(`fsRowIcon${fsCtxIdx}`);
+                        if (icon) icon.innerHTML = `<img src="${fr.url}" alt="">`;
+                    }
+                }
+
+                if (type === 'banner') {
+                    // Banner é salvo no localStorage por path do jogo
+                    const key = 'fsBanner_' + btoa(it.path).replace(/=/g,'');
+                    // Lê o arquivo como dataURL para exibir
+                    const reader = new FileReader();
+                    reader.onload = ev => {
+                        localStorage.setItem(key, ev.target.result);
+                        if (fsDetailItem?.path === it.path) {
+                            const wrap = document.getElementById('fsDetailBannerWrap');
+                            wrap.innerHTML = `<img class="fs-detail-banner" src="${ev.target.result}" alt="">`;
+                        }
+                    };
+                    reader.readAsDataURL(file);
+                }
+            };
+
+            // Para banner e ícone usamos o input HTML normal (dataURL)
+            // Para capa usamos o IPC (precisa do path real para copiar)
+            if (type === 'cover') {
+                // Abre o diálogo nativo via IPC diretamente
+                window.sagileExtensions.pickImageFile().then(async result => {
+                    if (!result.ok) return;
+                    const r = await window.sagileExtensions.applyCustomCover({ itemPath: it.path, sourcePath: result.path });
+                    if (!r.ok) { alert('Erro: ' + r.error); return; }
+                    it.localCoverPath = r.localCoverPath;
+                    const fr = await window.sagileExtensions.toFileUrl(r.localCoverPath);
+                    if (!fr.ok) return;
+                    const fallback = document.getElementById(`fsFallback${fsCtxIdx}`);
+                    if (fallback) {
+                        let img = fallback.parentNode.querySelector('img:not(button img)');
+                        if (!img) { img = document.createElement('img'); img.alt = ''; fallback.parentNode.insertBefore(img, fallback); fallback.style.display = 'none'; }
+                        img.src = fr.url;
+                    }
+                    if (fsDetailItem?.path === it.path) document.getElementById('fsDetailCover').src = fr.url;
+                });
+            } else {
+                input.click();
+            }
+        }
+
+        // Carrega banner customizado ao abrir detalhes
+        const _origOpenFsDetail = openFsDetail;
+        openFsDetail = async function(idx) {
+            await _origOpenFsDetail(idx);
+            const it = fsItems[idx];
+            if (!it) return;
+            const key = 'fsBanner_' + btoa(it.path).replace(/=/g,'');
+            const saved = localStorage.getItem(key);
+            if (saved) {
+                document.getElementById('fsDetailBannerWrap').innerHTML = `<img class="fs-detail-banner" src="${saved}" alt="">`;
+            }
+            // Descrição customizada
+            if (it._customDesc) document.getElementById('fsDetailDesc').textContent = it._customDesc;
+        };
+
+        // ===== NAVEGAÇÃO =====
+        function goBackToIndex() { navigateFade('index.html'); }
+        function goToConfiguracoes() { window.location.href = 'configuracoes.html'; }
+        function toggleProfileDropdown() {
+            document.getElementById('profileDropdown')?.classList.toggle('show');
+        }
+        document.addEventListener('click', e => {
+            const c = document.querySelector('.user-avatar-container');
+            const d = document.getElementById('profileDropdown');
+            if (c && d && !c.contains(e.target)) d.classList.remove('show');
+        });
+
+        // ===== TOAST =====
+        function showToast(msg, type = 'info', duration = 3000) {
+            let container = document.getElementById('sagile-toast-container');
+            if (!container) {
+                container = document.createElement('div');
+                container.id = 'sagile-toast-container';
+                document.body.appendChild(container);
+            }
+            const toast = document.createElement('div');
+            toast.className = `sagile-toast toast-${type}`;
+            const icons = { success: '✅', error: '❌', info: '🔔', achievement: '🏆' };
+            toast.innerHTML = `<span class="sagile-toast-icon">${icons[type] || '🔔'}</span><span class="sagile-toast-text">${msg}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.animation = 'toastOut 0.3s ease forwards';
+                setTimeout(() => toast.remove(), 300);
+            }, duration);
+        }
+
+        // ===== FILTRO PANEL TOGGLE =====
+        function toggleFilterPanel(panelId, btn) {
+            const panel = document.getElementById(panelId);
+            if (!panel) return;
+            const isOpen = panel.classList.toggle('open');
+            if (btn) btn.classList.toggle('active', isOpen);
+            if (isOpen) {
+                document.addEventListener('click', function closePanel(e) {
+                    if (!panel.contains(e.target) && e.target !== btn) {
+                        panel.classList.remove('open');
+                        if (btn) btn.classList.remove('active');
+                        document.removeEventListener('click', closePanel);
+                    }
+                });
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', loadFsLibrary);
+    </script>
+</body>
+</html>

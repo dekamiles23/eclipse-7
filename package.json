@@ -1,0 +1,34 @@
+{
+  "name": "eclipse-7",
+  "version": "1.0.4",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder"
+  },
+  "dependencies": {
+    "electron-updater": "^6.3.9"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.0.0"
+  },
+  "build": {
+    "appId": "com.sagile.emulator",
+    "productName": "Eclipse-7",
+    "icon": "favicon.png",
+    "publish": {
+      "provider": "github",
+      "owner": "dekamiles23",
+      "repo": "Sagile-Studios"
+    },
+    "win": {
+      "target": "nsis",
+      "icon": "favicon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  }
+}

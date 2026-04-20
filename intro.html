@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eclipse-7</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body style="margin: 0; background: #000;">
+    <div id="introOverlay" class="intro-overlay" aria-hidden="false">
+        <video id="introVideo" class="intro-video" playsinline preload="auto">
+            <source src="intro.mp4" type="video/mp4">
+        </video>
+        <button type="button" class="intro-skip" id="introSkip">Pular intro</button>
+    </div>
+    <script>
+        (function () {
+            function goToApp() {
+                try {
+                    sessionStorage.setItem('sagile_intro_done', '1');
+                    sessionStorage.setItem('sagile_fade_in_next', '1');
+                } catch (e) {}
+                window.location.replace('index.html');
+            }
+
+            document.addEventListener('DOMContentLoaded', function () {
+                var video = document.getElementById('introVideo');
+                var skip = document.getElementById('introSkip');
+                if (!video) {
+                    goToApp();
+                    return;
+                }
+                if (skip) {
+                    skip.addEventListener('click', function (e) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        video.pause();
+                        goToApp();
+                    });
+                }
+                video.addEventListener('ended', goToApp);
+                video.addEventListener('error', goToApp);
+                video.play().catch(function () {});
+            });
+        })();
+    </script>
+</body>
+</html>

@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eclipse-7 — Perfis</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="icon" href="favicon.png" type="image/png">
+    <style>
+        body { display: flex; align-items: center; justify-content: center; min-height: 100vh; overflow: hidden; }
+
+        .profiles-screen {
+            position: relative; z-index: 2;
+            display: flex; flex-direction: column; align-items: center;
+            gap: 32px; padding: 40px 20px; width: 100%; max-width: 900px;
+        }
+
+        .profiles-logo {
+            font-size: 32px; font-weight: 800; letter-spacing: 4px;
+            background: linear-gradient(135deg, var(--neon-blue), var(--neon-purple));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .profiles-subtitle {
+            font-size: 14px; color: var(--text-secondary);
+            letter-spacing: 2px; text-transform: uppercase; margin-top: -24px;
+        }
+
+        .profiles-grid {
+            display: flex; flex-wrap: wrap; gap: 20px;
+            justify-content: center; align-items: flex-start; width: 100%;
+        }
+
+        .profile-card-wrapper {
+            display: flex; flex-direction: column; align-items: center; gap: 10px;
+            width: 190px;
+        }
+        .profiles-logout-fallback {
+            flex-basis: 100%; display: flex; justify-content: center;
+        }
+
+        .profile-card {
+            display: flex; flex-direction: column; align-items: center; gap: 12px;
+            padding: 24px 20px; width: 150px;
+            background: rgba(26,31,58,0.7); border: 2px solid rgba(0,212,255,0.2);
+            border-radius: 16px; cursor: pointer;
+            transition: all 0.25s ease; position: relative;
+        }
+        .profile-card:hover {
+            border-color: var(--neon-blue);
+            box-shadow: 0 0 24px rgba(0,212,255,0.25);
+            transform: translateY(-4px);
+        }
+        .profile-card.active-profile {
+            border-color: var(--neon-blue);
+            box-shadow: 0 0 20px rgba(0,212,255,0.3);
+        }
+
+        .profile-avatar {
+            width: 72px; height: 72px; border-radius: 50%;
+            background: linear-gradient(135deg, rgba(0,212,255,0.2), rgba(139,0,255,0.2));
+            border: 2px solid rgba(0,212,255,0.4);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 32px; position: relative; overflow: hidden;
+        }
+        .profile-avatar img {
+            width: 100%; height: 100%; object-fit: cover; border-radius: 50%;
+        }
+        .profile-active-badge {
+            position: absolute; top: 6px; right: 6px;
+            width: 12px; height: 12px; border-radius: 50%;
+            background: #00ff88; border: 2px solid rgba(26,31,58,0.9);
+        }
+
+        .profile-name {
+            font-size: 13px; font-weight: 700; color: var(--text-primary);
+            text-align: center; word-break: break-word;
+        }
+        .profile-last-used {
+            font-size: 10px; color: var(--text-secondary); text-align: center;
+        }
+
+        .profile-card-actions {
+            display: flex; gap: 6px; opacity: 0; transition: opacity 0.2s;
+        }
+        .profile-card:hover .profile-card-actions { opacity: 1; }
+
+        .profile-action-btn {
+            background: rgba(0,212,255,0.1); border: 1px solid rgba(0,212,255,0.25);
+            color: var(--text-secondary); border-radius: 6px; padding: 4px 8px;
+            font-size: 11px; cursor: pointer; transition: all 0.15s;
+        }
+        .profile-action-btn:hover { background: rgba(0,212,255,0.2); color: var(--neon-blue); }
+        .profile-action-btn.danger:hover { background: rgba(255,0,110,0.15); color: var(--neon-pink); border-color: rgba(255,0,110,0.4); }
+
+        /* Card de criar novo perfil */
+        .profile-card-new {
+            border-style: dashed; border-color: rgba(255,255,255,0.2);
+            background: transparent; color: var(--text-secondary);
+        }
+        .profile-card-new:hover { border-color: rgba(0,212,255,0.5); color: var(--neon-blue); }
+        .profile-card-new .profile-avatar {
+            background: transparent; border-style: dashed;
+            border-color: rgba(255,255,255,0.25); font-size: 28px; color: rgba(255,255,255,0.4);
+        }
+        .profile-card-new:hover .profile-avatar { border-color: rgba(0,212,255,0.5); color: var(--neon-blue); }
+
+        .profiles-enter-btn {
+            padding: 14px 48px; font-size: 16px; font-weight: 700;
+            background: linear-gradient(135deg, var(--neon-blue), var(--neon-purple));
+            border: none; border-radius: 30px; color: #fff; cursor: pointer;
+            transition: all 0.25s; letter-spacing: 1px;
+            box-shadow: 0 4px 20px rgba(0,212,255,0.3);
+        }
+        .profiles-enter-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 28px rgba(0,212,255,0.5); }
+        .profiles-enter-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+        .profiles-logout-btn {
+            position: static; align-self: center; white-space: nowrap;
+            background: rgba(255,0,110,0.15); border: 1px solid rgba(255,0,110,0.4);
+            color: rgba(255,100,150,0.9); padding: 8px 16px; border-radius: 20px;
+            font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.2s;
+        }
+        .profiles-logout-btn:hover { background: rgba(255,0,110,0.25); color: #ff6e9e; border-color: rgba(255,0,110,0.6); }
+        .profile-entry[hidden], .profiles-screen[hidden] { display: none; }
+        .profile-entry {
+            position: relative; z-index: 2; width: min(420px, 92vw); padding: 28px;
+            background: rgba(26,31,58,.95); border: 2px solid var(--neon-blue);
+            border-radius: 16px; display: flex; flex-direction: column; gap: 14px;
+        }
+        .profile-entry h2 { color: var(--neon-blue); margin: 0; }
+        .profile-entry label { display: flex; flex-direction: column; gap: 6px; }
+        .profile-entry .profile-input { margin: 0; }
+        .profile-entry small { color: var(--text-secondary); }
+
+        /* Modal criar/editar perfil */
+        .profile-modal-overlay {
+            display: none; position: fixed; inset: 0;
+            background: rgba(10,14,39,0.85); backdrop-filter: blur(10px);
+            z-index: 500; align-items: center; justify-content: center;
+        }
+        .profile-modal-overlay.open { display: flex; }
+        .profile-modal-box {
+            background: rgba(26,31,58,0.98); border: 2px solid rgba(0,212,255,0.35);
+            border-radius: 16px; padding: 28px; width: 360px;
+            box-shadow: 0 8px 40px rgba(0,0,0,0.5);
+        }
+        .profile-modal-title {
+            font-size: 18px; font-weight: 700; color: var(--neon-blue);
+            margin-bottom: 20px; text-align: center;
+        }
+
+        .avatar-picker {
+            display: flex; flex-wrap: wrap; gap: 8px;
+            justify-content: center; margin-bottom: 16px;
+        }
+        .avatar-option {
+            width: 44px; height: 44px; border-radius: 50%; font-size: 22px;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; border: 2px solid transparent;
+            background: rgba(0,212,255,0.08); transition: all 0.15s;
+        }
+        .avatar-option:hover, .avatar-option.selected {
+            border-color: var(--neon-blue);
+            background: rgba(0,212,255,0.18);
+        }
+
+        .profile-input {
+            width: 100%; padding: 10px 14px; margin-bottom: 16px;
+            background: rgba(10,14,39,0.8); border: 1px solid rgba(0,212,255,0.3);
+            border-radius: 8px; color: #fff; font-size: 14px;
+        }
+        .profile-input:focus { outline: none; border-color: var(--neon-blue); }
+
+        .profile-modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
+
+    </style>
+</head>
+<body class="index-page">
+    <div data-bg-overlay style="position:fixed;inset:0;background-image:url('https://4kwallpapers.com/images/wallpapers/neon-city-futuristic-city-cyber-city-cyberpunk-cityscape-5k-3840x2160-8801.jpg');background-size:cover;background-position:center;z-index:0;pointer-events:none;"></div>
+    <div class="stars-background"></div>
+
+    <div class="profiles-screen">
+        <div class="profiles-logo" data-i18n="brand.name">ECLIPSE-7</div>
+        <div class="profiles-subtitle" data-i18n="profile.subtitle">Quem vai jogar?</div>
+
+        <div class="profiles-grid" id="profilesGrid"></div>
+
+        <button class="profiles-enter-btn" id="enterBtn" onclick="showProfileEntry(_activeId)" disabled data-i18n="profile.enter">
+            ▶ Entrar
+        </button>
+    </div>
+
+    <section class="profile-entry" id="profileEntry" hidden>
+        <h2>Perfil online</h2>
+        <div id="authModeToggle">
+            <button type="button" class="profile-action-btn" id="btnShowLogin" onclick="showLoginMode()">Login</button>
+            <button type="button" class="profile-action-btn" id="btnShowSignUp" onclick="showSignUpMode()">Criar conta</button>
+        </div>
+        <label>E-mail <input class="profile-input" id="entryEmail" type="email" placeholder="Seu e-mail"></label>
+        <label id="nickLabel" style="display:none;">Nick <input class="profile-input" id="entryNick" type="text" maxlength="24" placeholder="Seu apelido"></label>
+        <label>Senha <input class="profile-input" id="entryPassword" type="password" placeholder="Sua senha"></label>
+        <small id="authMessage"></small>
+        <button class="profiles-enter-btn" id="btnAuthAction" onclick="handleAuthAction()">Entrar</button>
+        <button class="profile-action-btn" type="button" onclick="enterWithProfile()">Continuar com perfil local</button>
+        <button class="profile-action-btn" onclick="backToProfiles()">Voltar aos perfis</button>
+    </section>
+
+    <!-- Modal criar/editar perfil -->
+    <div class="profile-modal-overlay" id="profileModal">
+        <div class="profile-modal-box">
+            <div class="profile-modal-title" id="profileModalTitle" data-i18n="profile.newProfile">Novo perfil</div>
+            <div class="avatar-picker" id="avatarPicker"></div>
+            <input type="text" class="profile-input" id="profileNameInput" data-i18n-placeholder="profile.name" placeholder="Nome do perfil..." maxlength="24">
+            <div class="profile-modal-actions">
+                <button class="btn-cancel" onclick="closeProfileModal()" data-i18n="common.cancel" style="padding:9px 18px;">Cancelar</button>
+                <button class="btn-save" id="profileModalSaveBtn" onclick="saveProfileModal()" data-i18n="common.save" style="padding:9px 18px;">Salvar</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="i18n/i18n.js"></script>
+    <script src="i18n-switcher.js"></script>
+    <script src="theme.js"></script>
+    <script>
+    const AVATARS = ['🎮','🕹️','👾','🦊','🐺','🐉','⚡','🔥','🌙','🌟','💎','🏆','🎯','🎲','🤖','👑'];
+    let _profiles = [];
+    let _activeId = null;
+    let _editingId = null;
+    let _selectedAvatar = '🎮';
+    let _authMode = 'login'; // 'login' ou 'signup'
+    let _hasOnlineSession = false;
+    const SESSION_KEY = 'eclipse7_supabase_session';
+
+    // ===== AUTH SUPABASE =====
+    function showLoginMode() {
+        _authMode = 'login';
+        document.getElementById('nickLabel').style.display = 'none';
+        document.getElementById('btnAuthAction').textContent = 'Entrar';
+        document.getElementById('btnShowLogin').style.background = 'rgba(0,212,255,0.2)';
+        document.getElementById('btnShowSignUp').style.background = 'transparent';
+        document.getElementById('authMessage').textContent = '';
+    }
+
+    function showSignUpMode() {
+        _authMode = 'signup';
+        document.getElementById('nickLabel').style.display = '';
+        document.getElementById('btnAuthAction').textContent = 'Criar conta';
+        document.getElementById('btnShowLogin').style.background = 'transparent';
+        document.getElementById('btnShowSignUp').style.background = 'rgba(0,212,255,0.2)';
+        document.getElementById('authMessage').textContent = '';
+    }
+
+    async function handleAuthAction() {
+        const email = document.getElementById('entryEmail').value.trim();
+        const password = document.getElementById('entryPassword').value;
+        const nickname = document.getElementById('entryNick').value.trim();
+        const btn = document.getElementById('btnAuthAction');
+        const msg = document.getElementById('authMessage');
+
+        if (!email || !password) {
+            msg.textContent = 'Preencha e-mail e senha.';
+            msg.style.color = '#ff6e6e';
+            return;
+        }
+
+        if (_authMode === 'signup' && !nickname) {
+            msg.textContent = 'Preencha o apelido.';
+            msg.style.color = '#ff6e6e';
+            return;
+        }
+
+        btn.disabled = true;
+        btn.textContent = _authMode === 'login' ? 'Entrando...' : 'Criando conta...';
+        msg.textContent = '';
+        msg.style.color = '';
+
+        try {
+            let result;
+            if (_authMode === 'login') {
+                result = await window.sagileExtensions.authSignIn(email, password);
+            } else {
+                result = await window.sagileExtensions.authSignUp(email, password, nickname);
+            }
+
+            if (result.ok) {
+                // Salva sessão criptografada
+                if (result.encryptedSession) {
+                    localStorage.setItem(SESSION_KEY, result.encryptedSession);
+                }
+                // Define perfil local e vai para index.html
+                await enterWithProfile();
+            } else {
+                msg.textContent = result.error || 'Erro na autenticação.';
+                msg.style.color = '#ff6e6e';
+                if (result.requiresEmailConfirmation) {
+                    msg.textContent = 'Por favor, confirme seu e-mail antes de fazer login.';
+                }
+            }
+        } catch (err) {
+            msg.textContent = err.message || 'Erro de conexão.';
+            msg.style.color = '#ff6e6e';
+        } finally {
+            btn.disabled = false;
+            btn.textContent = _authMode === 'login' ? 'Entrar' : 'Criar conta';
+        }
+    }
+
+
+async function checkExistingSession() {
+    const encryptedSession = localStorage.getItem(SESSION_KEY);
+    _hasOnlineSession = Boolean(encryptedSession);
+    const logoutBtn = document.getElementById('logoutBtn');
+
+    // Mantém o logout acessível mesmo se a sessão salva estiver inválida.
+    if (logoutBtn) logoutBtn.style.display = _hasOnlineSession ? 'block' : 'none';
+    if (!encryptedSession) return false;
+
+    try {
+        const result = await window.sagileExtensions.authCheckStatus(encryptedSession);
+        return Boolean(result.ok && result.authenticated);
+    } catch (err) {
+        console.warn('[auth] Erro ao verificar sessão:', err.message);
+        return false;
+    }
+}
+
+
+    async function loadProfiles() {
+        if (!window.sagileExtensions) { renderProfiles([], null); return; }
+        const r = await window.sagileExtensions.listProfiles();
+        _profiles = r.profiles || [];
+        _activeId = r.activeProfileId;
+        renderProfiles(_profiles, _activeId);
+    }
+
+    function createLogoutButton() {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.id = 'logoutBtn';
+        button.className = 'profiles-logout-btn';
+        button.textContent = '🚪 Sair da conta online';
+        button.style.display = _hasOnlineSession ? 'block' : 'none';
+        button.onclick = event => {
+            event.stopPropagation();
+            window.handleLogout();
+        };
+        return button;
+    }
+
+    function renderProfiles(profiles, activeId) {
+        _hasOnlineSession = Boolean(localStorage.getItem(SESSION_KEY));
+        const hasActiveProfile = profiles.some(p => p.id === activeId);
+        const grid = document.getElementById('profilesGrid');
+        const enterBtn = document.getElementById('enterBtn');
+        grid.innerHTML = '';
+
+        profiles.forEach(p => {
+            const card = document.createElement('div');
+            card.className = 'profile-card' + (p.id === activeId ? ' active-profile' : '');
+            card.onclick = () => selectProfile(p.id);
+
+            const lastUsed = p.lastUsed ? new Date(p.lastUsed).toLocaleDateString('pt-BR') : '';
+
+            card.innerHTML = `
+                <div class="profile-avatar">
+                    <span>${p.avatar || '🎮'}</span>
+                    ${p.id === activeId ? '<div class="profile-active-badge"></div>' : ''}
+                </div>
+                <div class="profile-name">${p.name}</div>
+                ${lastUsed ? `<div class="profile-last-used">Último acesso: ${lastUsed}</div>` : ''}
+                <div class="profile-card-actions">
+                    <button class="profile-action-btn" onclick="event.stopPropagation();openEditProfile('${p.id}')">✏️</button>
+                    ${profiles.length > 1 ? `<button class="profile-action-btn danger" onclick="event.stopPropagation();confirmDeleteProfile('${p.id}','${p.name}')">🗑</button>` : ''}
+                </div>
+            `;
+            if (p.id === activeId) {
+                const wrapper = document.createElement('div');
+                wrapper.className = 'profile-card-wrapper';
+                wrapper.appendChild(card);
+                wrapper.appendChild(createLogoutButton());
+                grid.appendChild(wrapper);
+            } else {
+                grid.appendChild(card);
+            }
+        });
+
+        // Card de novo perfil
+        const newCard = document.createElement('div');
+        newCard.className = 'profile-card profile-card-new';
+        newCard.onclick = openCreateProfile;
+        newCard.innerHTML = `
+            <div class="profile-avatar"><span>+</span></div>
+            <div class="profile-name">Novo perfil</div>
+        `;
+        grid.appendChild(newCard);
+
+        if (!hasActiveProfile) {
+            const fallback = document.createElement('div');
+            fallback.className = 'profiles-logout-fallback';
+            fallback.appendChild(createLogoutButton());
+            grid.appendChild(fallback);
+        }
+
+        enterBtn.disabled = !hasActiveProfile;
+    }
+
+    function selectProfile(id) {
+        _activeId = id;
+        renderProfiles(_profiles, _activeId);
+    }
+
+    async function showProfileEntry(id) {
+        const profile = _profiles.find(p => p.id === id);
+        if (!profile) return;
+        selectProfile(id);
+
+        // A autenticação online pertence ao launcher e é compartilhada entre perfis locais.
+        // Se a sessão salva ainda é válida, troca o perfil sem pedir e-mail e senha novamente.
+        const savedSession = localStorage.getItem(SESSION_KEY);
+        if (savedSession && window.sagileExtensions) {
+            try {
+                const auth = await window.sagileExtensions.authCheckStatus(savedSession);
+                if (auth?.ok && auth.authenticated) {
+                    await enterWithProfile();
+                    return;
+                }
+            } catch (err) {
+                console.warn('[auth] Não foi possível restaurar a sessão salva:', err.message);
+            }
+        }
+
+        document.querySelector('.profiles-screen').hidden = true;
+        document.getElementById('profileEntry').hidden = false;
+        document.getElementById('entryEmail').focus();
+    }
+
+    function backToProfiles() {
+        document.getElementById('entryPassword').value = '';
+        document.getElementById('profileEntry').hidden = true;
+        document.querySelector('.profiles-screen').hidden = false;
+    }
+
+    async function enterWithProfile() {
+        if (!_activeId || !window.sagileExtensions) return;
+        try {
+            const result = await window.sagileExtensions.setActiveProfile(_activeId);
+            if (!result.ok) throw new Error(result.error || 'Não foi possível abrir o perfil.');
+        } catch (error) { alert(error.message); return; }
+        document.getElementById('entryPassword').value = '';
+        try { sessionStorage.setItem('sagile_intro_done', '1'); } catch (_) {}
+        window.location.replace('index.html');
+    }
+
+    // ===== MODAL CRIAR/EDITAR =====
+    function _buildAvatarPicker(selected) {
+        const picker = document.getElementById('avatarPicker');
+        picker.innerHTML = '';
+        AVATARS.forEach(av => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'avatar-option' + (av === selected ? ' selected' : '');
+            btn.textContent = av;
+            btn.onclick = () => {
+                _selectedAvatar = av;
+                picker.querySelectorAll('.avatar-option').forEach(b => b.classList.remove('selected'));
+                btn.classList.add('selected');
+            };
+            picker.appendChild(btn);
+        });
+        _selectedAvatar = selected;
+    }
+
+    function openCreateProfile() {
+        _editingId = null;
+        document.getElementById('profileModalTitle').textContent = 'Novo perfil';
+        document.getElementById('profileNameInput').value = '';
+        _buildAvatarPicker('🎮');
+        document.getElementById('profileModal').classList.add('open');
+        document.getElementById('profileNameInput').focus();
+    }
+
+    function openEditProfile(id) {
+        const p = _profiles.find(x => x.id === id);
+        if (!p) return;
+        _editingId = id;
+        document.getElementById('profileModalTitle').textContent = 'Editar perfil';
+        document.getElementById('profileNameInput').value = p.name;
+        _buildAvatarPicker(p.avatar || '🎮');
+        document.getElementById('profileModal').classList.add('open');
+        document.getElementById('profileNameInput').focus();
+    }
+
+    function closeProfileModal() {
+        document.getElementById('profileModal').classList.remove('open');
+        _editingId = null;
+    }
+
+    async function saveProfileModal() {
+        const name = document.getElementById('profileNameInput').value.trim();
+        if (!name) { document.getElementById('profileNameInput').focus(); return; }
+        if (!window.sagileExtensions) return;
+
+        const btn = document.getElementById('profileModalSaveBtn');
+        btn.disabled = true;
+
+        try {
+            if (_editingId) {
+                await window.sagileExtensions.renameProfile(_editingId, name);
+                await window.sagileExtensions.updateProfileAvatar(_editingId, _selectedAvatar);
+            } else {
+                const r = await window.sagileExtensions.createProfile({ name, avatar: _selectedAvatar });
+                if (!r.ok) { alert(r.error); btn.disabled = false; return; }
+                // Seleciona o novo perfil automaticamente
+                _activeId = r.profile.id;
+                await window.sagileExtensions.setActiveProfile(_activeId);
+            }
+            closeProfileModal();
+            await loadProfiles();
+        } catch (err) {
+            alert(err.message);
+        } finally {
+            btn.disabled = false;
+        }
+    }
+
+    async function confirmDeleteProfile(id, name) {
+        if (!confirm(`Deletar o perfil "${name}"?\n\nTodos os dados deste perfil (jogos, configurações, conquistas) serão apagados permanentemente.`)) return;
+        if (!window.sagileExtensions) return;
+        const r = await window.sagileExtensions.deleteProfile(id);
+        if (!r.ok) { alert(r.error); return; }
+        if (_activeId === id) _activeId = r.activeProfileId;
+        await loadProfiles();
+    }
+
+    
+// ===== INICIALIZAÇÃO DA TELA DE PERFIS =====
+
+async function loadProfiles() {
+    const grid = document.getElementById('profilesGrid');
+
+    try {
+        if (!window.sagileExtensions) {
+            throw new Error('Comunicação com o Electron indisponível.');
+        }
+
+        const result = await window.sagileExtensions.listProfiles();
+
+        if (!result || (!result.ok && !Array.isArray(result.profiles))) {
+            throw new Error(result?.error || 'Não foi possível carregar os perfis.');
+        }
+
+        _profiles = Array.isArray(result.profiles)
+            ? result.profiles
+            : [];
+
+        _activeId = result.activeProfileId || null;
+
+        renderProfiles(_profiles, _activeId);
+
+    } catch (error) {
+        console.error('[Profiles] Erro ao carregar perfis:', error);
+
+        _profiles = [];
+        _activeId = null;
+
+        renderProfiles([], null);
+
+        alert('Erro ao carregar perfis: ' + error.message);
+    }
+}
+
+// Inicialização
+document.addEventListener('DOMContentLoaded', async () => {
+
+    document.getElementById('profileNameInput').addEventListener('keydown', e => {
+        if (e.key === 'Enter') saveProfileModal();
+        if (e.key === 'Escape') closeProfileModal();
+    });
+
+    showLoginMode();
+
+    await loadProfiles();
+    await checkExistingSession();
+
+    console.log('[Profiles] Tela inicializada.');
+});
+
+// Logout da conta online
+window.handleLogout = async function () {
+    const encryptedSession = localStorage.getItem(SESSION_KEY);
+
+    if (!confirm('Deseja sair da sua conta online?')) return;
+
+    try {
+        if (encryptedSession && window.sagileExtensions) {
+            const result = await window.sagileExtensions.authSignOut(encryptedSession);
+
+            if (!result?.ok) {
+                console.warn('[auth] Logout remoto falhou:', result?.error);
+            }
+        }
+    } catch (err) {
+        console.error('[auth] Erro ao fazer logout:', err);
+    }
+
+    localStorage.removeItem(SESSION_KEY);
+    window.location.replace('profiles.html');
+};
+</script>
+</body>
+</html>

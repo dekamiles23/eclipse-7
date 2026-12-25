@@ -1,0 +1,33 @@
+.social-header-actions, .social-row { display: flex; align-items: center; gap: 10px; }
+#friendsModal .modal-header, .social-header-actions { flex-wrap: wrap; }
+.social-profile-preview { width: min(440px, 92vw); }
+.social-profile-fields, .social-profile-fields label { display: flex; flex-direction: column; gap: 10px; }
+.social-profile-fields { gap: 16px; }
+.social-profile-fields input { padding: 10px; border: 1px solid var(--neon-blue); border-radius: 6px; background: rgba(26, 31, 58, .8); color: var(--text-primary); }
+.social-profile-fields small { color: var(--text-secondary); }
+.social-connection-check { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; font-size: 12px; }
+.social-local-note { color: var(--text-secondary); font-size: 12px; margin: 0 0 12px; }
+.social-chat-button, .social-action {
+    border: 1px solid var(--neon-blue); border-radius: 8px;
+    background: rgba(0, 212, 255, .1); color: var(--text-primary);
+    padding: 7px 11px; cursor: pointer; font: inherit;
+}
+.social-chat-button:hover, .social-action:hover, .social-action.active { background: rgba(0, 212, 255, .23); }
+.social-row { padding: 12px; border-bottom: 1px solid rgba(0, 212, 255, .2); }
+.social-person { display: flex; flex: 1; flex-direction: column; gap: 4px; }
+.social-person small, .social-message small { color: var(--text-secondary); }
+.social-person small.social-online { color: #50d890; }
+.header-icon { position: relative; }
+.social-badge { position: absolute; top: -5px; right: -5px; background: #e34560; color: white; border-radius: 12px; padding: 2px 6px; font-size: 11px; }
+.social-chat-modal { width: min(780px, 92vw); }
+.social-chat-layout { display: flex; min-height: 330px; max-height: 65vh; }
+.social-chat-friends { width: 32%; padding: 12px; overflow: auto; border-right: 1px solid rgba(0, 212, 255, .2); }
+.social-chat-friends button { width: 100%; margin-bottom: 8px; text-align: left; overflow-wrap: anywhere; }
+.social-chat-main { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 14px; gap: 10px; }
+#chatHeading { font-weight: 600; }
+#chatMessages { flex: 1; min-height: 180px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+.social-message { align-self: flex-start; max-width: 85%; padding: 8px 12px; border-radius: 10px; background: rgba(255, 255, 255, .09); overflow-wrap: anywhere; }
+.social-message.mine { align-self: flex-end; background: rgba(0, 212, 255, .18); }
+.social-message small { display: block; font-size: 10px; margin-top: 4px; }
+#chatForm { display: flex; gap: 8px; }
+#chatInput { min-width: 0; flex: 1; padding: 8px; border: 1px solid var(--neon-blue); border-radius: 6px; background: rgba(26, 31, 58, .8); color: var(--text-primary); }

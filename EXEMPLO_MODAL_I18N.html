@@ -1,0 +1,135 @@
+<!-- ============================================ -->
+<!-- EXEMPLO: Modal Editar Perfil - ANTES e DEPOIS -->
+<!-- ============================================ -->
+
+<!-- ========== ANTES (hardcoded) ========== -->
+<div id="editProfileModal" class="modal-overlay">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h2><i class="lucide lucide-edit"></i> Editar Perfil</h2>
+            <span class="modal-close" onclick="closeEditProfileModal()">✕</span>
+        </div>
+        <div class="modal-body">
+            <div class="form-group edit-profile-avatar-block">
+                <label>Foto do perfil</label>
+                <p class="edit-profile-avatar-hint">Imagem em uso hoje (altere escolhendo outra foto no explorador).</p>
+                <div class="edit-profile-avatar-row">
+                    <img id="editProfileAvatarPreview" class="edit-profile-avatar-preview" src="" alt="Sua foto de perfil" width="120" height="120">
+                    <div class="edit-profile-avatar-actions">
+                        <input type="file" id="editProfileAvatarInput" accept="image/*" hidden>
+                        <button type="button" class="btn-save" id="editProfileAvatarBtn">Escolher foto…</button>
+                    </div>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Nome:</label>
+                <input type="text" id="profileName" placeholder="Digite seu nome" value="User">
+            </div>
+            <div class="form-group">
+                <label>Pronome:</label>
+                <select id="profilePronoun">
+                    <option value="">Selecione um pronome</option>
+                    <option value="ele">Ele/Dele</option>
+                    <option value="ela">Ela/Dela</option>
+                    <option value="eles">Eles/Deles</option>
+                    <option value="qualquer">Qualquer um</option>
+                </select>
+            </div>
+            <div class="modal-actions">
+                <button class="btn-save" onclick="saveProfile()"><i class="lucide lucide-save"></i> Salvar Perfil</button>
+                <button class="btn-cancel" onclick="closeEditProfileModal()">Cancelar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ========== DEPOIS (com i18n) ========== -->
+<div id="editProfileModal" class="modal-overlay">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h2><i class="lucide lucide-edit"></i> <span data-i18n="modals.editProfile.title">Editar Perfil</span></h2>
+            <span class="modal-close" onclick="closeEditProfileModal()">✕</span>
+        </div>
+        <div class="modal-body">
+            <div class="form-group edit-profile-avatar-block">
+                <label data-i18n="modals.editProfile.photoLabel">Foto do perfil</label>
+                <p class="edit-profile-avatar-hint" data-i18n="modals.editProfile.photoHint">Imagem em uso hoje (altere escolhendo outra foto no explorador).</p>
+                <div class="edit-profile-avatar-row">
+                    <img id="editProfileAvatarPreview" class="edit-profile-avatar-preview" src="" alt="Sua foto de perfil" width="120" height="120">
+                    <div class="edit-profile-avatar-actions">
+                        <input type="file" id="editProfileAvatarInput" accept="image/*" hidden>
+                        <button type="button" class="btn-save" id="editProfileAvatarBtn" data-i18n="modals.editProfile.choosePhoto">Escolher foto…</button>
+                    </div>
+                </div>
+            </div>
+            <div class="form-group">
+                <label data-i18n="modals.editProfile.nameLabel">Nome:</label>
+                <input type="text" id="profileName" data-i18n-placeholder="modals.editProfile.namePlaceholder" placeholder="Digite seu nome" value="User">
+            </div>
+            <div class="form-group">
+                <label data-i18n="modals.editProfile.pronounLabel">Pronome:</label>
+                <select id="profilePronoun">
+                    <option value="" data-i18n="modals.editProfile.pronounSelect">Selecione um pronome</option>
+                    <option value="ele" data-i18n="modals.editProfile.pronounHe">Ele/Dele</option>
+                    <option value="ela" data-i18n="modals.editProfile.pronounShe">Ela/Dela</option>
+                    <option value="eles" data-i18n="modals.editProfile.pronounThey">Eles/Deles</option>
+                    <option value="qualquer" data-i18n="modals.editProfile.pronounAny">Qualquer um</option>
+                </select>
+            </div>
+            <div class="modal-actions">
+                <button class="btn-save" onclick="saveProfile()"><i class="lucide lucide-save"></i> <span data-i18n="modals.editProfile.saveButton">Salvar Perfil</span></button>
+                <button class="btn-cancel" onclick="closeEditProfileModal()" data-i18n="modals.editProfile.cancelButton">Cancelar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================ -->
+<!-- PADRÕES DE SUBSTITUIÇÃO -->
+<!-- ============================================ -->
+
+<!-- 1. Títulos de Modal -->
+<h2>Texto</h2>
+<!-- Vira: -->
+<h2 data-i18n="modals.xxx.title">Texto</h2>
+
+<!-- 2. Labels -->
+<label>Texto:</label>
+<!-- Vira: -->
+<label data-i18n="modals.xxx.xxxLabel">Texto:</label>
+
+<!-- 3. Botões -->
+<button>Texto</button>
+<!-- Vira: -->
+<button data-i18n="modals.xxx.xxxButton">Texto</button>
+
+<!-- 4. Placeholders -->
+<input placeholder="Texto">
+<!-- Vira: -->
+<input data-i18n-placeholder="modals.xxx.xxxPlaceholder" placeholder="Texto">
+
+<!-- 5. Options -->
+<option>Texto</option>
+<!-- Vira: -->
+<option data-i18n="modals.xxx.xxxOption">Texto</option>
+
+<!-- 6. Parágrafos e Spans -->
+<p>Texto</p>
+<!-- Vira: -->
+<p data-i18n="modals.xxx.xxxText">Texto</p>
+
+<!-- ============================================ -->
+<!-- IMPORTANTE: O sistema i18n já está configurado! -->
+<!-- ============================================ -->
+<!-- 
+O arquivo i18n/i18n.js já faz:
+1. Carrega o idioma salvo automaticamente
+2. Atualiza todos os elementos com data-i18n
+3. Suporta data-i18n-placeholder para placeholders
+4. Suporta data-i18n-title para títulos
+5. Atualiza options de select automaticamente
+6. Dispara evento 'languageChanged' ao trocar idioma
+
+Quando o usuário trocar o idioma no botão inferior direito,
+TODOS os textos com data-i18n serão atualizados automaticamente!
+-->

@@ -9,7 +9,7 @@
 </head>
 <body class="fullscreen-body">
     <audio src="bgmsc1.mp3" loop autoplay style="display:none;" id="bgm"></audio>
-    <div data-bg-overlay;background-size:cover;background-position:center;z-index:0;pointer-events:none;"></div>
+    <div data-bg-overlay style="position:fixed;inset:0;background-size:cover;background-position:center;z-index:0;pointer-events:none;"></div>
     <!-- Main Console Interface -->
     <div class="console-interface">
         <!-- Top Navigation Bar -->
@@ -24,19 +24,19 @@
                 <div class="nav-tabs">
                     <button class="nav-tab" onclick="window.location.href='fullscreen.html';">
                         <i class="lucide lucide-gamepad2"></i>
-                        <span>Biblioteca</span>
+                        <span data-i18n="nav.library">Biblioteca</span>
                     </button>
                     <button class="nav-tab active">
                         <i class="lucide lucide-shopping-cart"></i>
-                        <span>Loja</span>
+                        <span data-i18n="nav.store">Loja</span>
                     </button>
                     <button class="nav-tab" onclick="window.location.href='comunidade.html';">
                         <i class="lucide lucide-users"></i>
-                        <span>Comunidade</span>
+                        <span data-i18n="nav.community">Comunidade</span>
                     </button>
                     <button class="nav-tab" onclick="window.location.href='configuracoes.html';">
                         <i class="lucide lucide-settings"></i>
-                        <span>Configurações</span>
+                        <span data-i18n="nav.settings">Configurações</span>
                     </button>
                 </div>
             </div>
@@ -44,17 +44,18 @@
             <div class="nav-right">
                 <div class="user-profile">
                     <div class="user-avatar-container" onclick="toggleProfileDropdown()">
-                        <img src="https://mir-s3-cdn-cf.behance.net/projects/404/88290a147473651.Y3JvcCwyOTAwLDIyNjgsMCwzMzc.jpg" alt="User Avatar" class="user-avatar">
+                        <img src="" alt="User Avatar" class="user-avatar" id="navUserAvatar" style="display:none;">
+                        <div id="navUserAvatarFallback" class="user-avatar" style="display:flex;align-items:center;justify-content:center;font-size:22px;background:linear-gradient(135deg,rgba(0,212,255,0.2),rgba(139,0,255,0.2));border:2px solid rgba(0,212,255,0.4);">🎮</div>
                         <div class="profile-dropdown" id="profileDropdown">
-                            <a href="#" class="dropdown-item"><i class="lucide lucide-edit"></i> Editar Perfil</a>
-                            <a href="#" class="dropdown-item"><i class="lucide lucide-smile"></i> Editar Status</a>
-                            <a href="#" class="dropdown-item"><i class="lucide lucide-smartphone"></i> Dispositivos</a>
+                            <a href="#" class="dropdown-item" onclick="editProfile(event)" data-i18n="modals.editProfile.title"><i class="lucide lucide-edit"></i> Editar Perfil</a>
+                            <a href="#" class="dropdown-item" onclick="editStatus(event)" data-i18n="modals.editStatus.title"><i class="lucide lucide-smile"></i> Editar Status</a>
+                            <a href="#" class="dropdown-item" onclick="manageDevices(event)" data-i18n="modals.devices.title"><i class="lucide lucide-smartphone"></i> Dispositivos</a>
                             <div class="separator"></div>
-                            <a href="#" class="dropdown-item toggle-item"><i class="lucide lucide-radio"></i> Discord Rich Presence: <span class="toggle-state">ON</span></a>
+                            <a href="#" class="dropdown-item toggle-item" onclick="toggleDiscordPresence(event)"><i class="lucide lucide-radio"></i> Discord Rich Presence: <span class="toggle-state">ON</span></a>
                         </div>
                     </div>
                     <div class="user-info">
-                        <div class="username">RODRIGO</div>
+                        <div class="username" id="navUsername">User</div>
                         <div class="user-status">Online</div>
                     </div>
                     <!-- Back Button -->
@@ -64,7 +65,7 @@
                 </div>
                 <button class="exit-btn" onclick="exitApplication()">
                     <i class="lucide lucide-log-out"></i>
-                    <span>Sair</span>
+                    <span data-i18n="nav.exit">Sair</span>
                 </button>
             </div>
         </nav>
@@ -74,10 +75,10 @@
             <!-- Store Section -->
             <section class="main-section">
                 <div class="section-header">
-                    <h2 class="section-title">LOJA</h2>
+                    <h2 class="section-title" data-i18n="nav.store">LOJA</h2>
                 </div>
                 <div class="section-body">
-                    <p>Jogos ainda não disponíveis para venda</p>
+                    <p data-i18n="game.emptyStore">Jogos ainda não disponíveis para venda</p>
                 </div>
             </section>
         </main>
@@ -86,8 +87,91 @@
     <!-- Controller HUD -->
     <div class="controller-hud" id="controllerHud"></div>
 
+    <!-- Modal Editar Perfil -->
+    <div id="editProfileModal" class="modal-overlay">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h2><i class="lucide lucide-edit"></i> <span data-i18n="modals.editProfile.title">Editar Perfil</span></h2>
+                <span class="modal-close" onclick="closeEditProfileModal()">✕</span>
+            </div>
+            <div class="modal-body">
+                <div class="form-group edit-profile-avatar-block">
+                    <label data-i18n="modals.editProfile.photoLabel">Foto do perfil</label>
+                    <p class="edit-profile-avatar-hint" data-i18n="modals.editProfile.photoHint">Imagem em uso hoje (altere escolhendo outra foto no explorador).</p>
+                    <div class="edit-profile-avatar-row">
+                        <img id="editProfileAvatarPreview" class="edit-profile-avatar-preview" src="" alt="Sua foto de perfil" width="120" height="120">
+                        <div class="edit-profile-avatar-actions">
+                            <input type="file" id="editProfileAvatarInput" accept="image/*" hidden>
+                            <button type="button" class="btn-save" id="editProfileAvatarBtn" data-i18n="modals.editProfile.choosePhoto">Escolher foto…</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label data-i18n="modals.editProfile.nameLabel">Nome:</label>
+                    <input type="text" id="profileName" placeholder="Digite seu nome" value="User">
+                </div>
+                <div class="modal-actions">
+                    <button class="btn-save" onclick="saveProfile()"><i class="lucide lucide-save"></i> <span data-i18n="modals.editProfile.saveButton">Salvar Perfil</span></button>
+                    <button class="btn-cancel" onclick="closeEditProfileModal()" data-i18n="modals.editProfile.cancelButton">Cancelar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Editar Status -->
+    <div id="editStatusModal" class="modal-overlay">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h2><i class="lucide lucide-smile"></i> <span data-i18n="modals.editStatus.title">Editar Status</span></h2>
+                <span class="modal-close" onclick="closeEditStatusModal()">✕</span>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <textarea id="statusText" placeholder="" maxlength="150"></textarea>
+                    <div class="char-counter"><span id="charCount">0</span>/150</div>
+                </div>
+                <div class="modal-actions">
+                    <button class="btn-save" onclick="saveStatus()"><i class="lucide lucide-save"></i> <span data-i18n="modals.editStatus.saveButton">Salvar Status</span></button>
+                    <button class="btn-cancel" onclick="closeEditStatusModal()" data-i18n="modals.editStatus.cancelButton">Cancelar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Dispositivos -->
+    <div id="devicesModal" class="modal-overlay">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h2><i class="lucide lucide-smartphone"></i> <span data-i18n="modals.devices.title">Dispositivos</span></h2>
+                <span class="modal-close" onclick="closeDevicesModal()">✕</span>
+            </div>
+            <div class="modal-body">
+                <div class="devices-list">
+                    <div class="device-item">
+                        <div class="device-icon">💻</div>
+                        <div class="device-info">
+                            <div class="device-name" data-i18n="modals.devices.pcName">PC - Windows</div>
+                            <div class="device-status" data-i18n="modals.devices.pcStatus">Ativo agora</div>
+                        </div>
+                    </div>
+                    <div class="device-item">
+                        <div class="device-icon">📱</div>
+                        <div class="device-info">
+                            <div class="device-name" data-i18n="modals.devices.mobileName">Celular - Android</div>
+                            <div class="device-status" data-i18n="modals.devices.mobileStatus">Ativo 2 horas atrás</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Scripts -->
+    <script src="i18n/i18n.js"></script>
+    <script src="i18n-switcher.js"></script>
+    <script src="profile-sync.js"></script>
     <script src="script.js"></script>
+    <script src="theme.js"></script>
     <script>
         // Toggle Profile Dropdown
         function toggleProfileDropdown() {

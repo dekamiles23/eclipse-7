@@ -275,4 +275,5 @@ module.exports = {
   fetchCoverRawg,
   fetchCoverTgdb,
   gameIdFromPath,
+  downloadBinary,
 };

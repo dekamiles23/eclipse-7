@@ -19,9 +19,12 @@
         }
         .dir-back:hover { opacity: 1; }
         .dir-title {
-            font-size: clamp(1.6rem, 4vw, 2.2rem); font-weight: 700;
+            font-size: 1.6rem; font-weight: 700;
             color: var(--neon-blue); letter-spacing: 2px; text-transform: uppercase;
             margin-bottom: 8px; text-shadow: 0 0 14px rgba(0,212,255,0.35);
+        }
+        @supports (font-size: clamp(1.6rem, 4vw, 2.2rem)) {
+            .dir-title { font-size: clamp(1.6rem, 4vw, 2.2rem); }
         }
         .dir-subtitle {
             font-size: 14px; color: var(--text-secondary); margin-bottom: 36px;
@@ -43,6 +46,8 @@
 </head>
 <body>
     <audio src="bgmsc1.mp3" loop autoplay style="display:none;"></audio>
+    <script src="i18n/i18n.js"></script>
+    <script src="i18n-switcher.js"></script>
     <script>
         (function(){
             var _a=null;
@@ -57,63 +62,63 @@
     </script>
     <div class="stars-background"></div>
     <div class="dir-wrap">
-        <a href="index.html" class="dir-back">← Voltar</a>
-        <div class="dir-title">! Diretrizes de Comunidade</div>
-        <p class="dir-subtitle">Leia com atenção. O uso da plataforma implica concordância com estas regras.</p>
+        <a href="index.html" class="dir-back" data-i18n="guidelines.back">← Voltar</a>
+        <div class="dir-title" data-i18n="guidelines.title">! Diretrizes de Comunidade</div>
+        <p class="dir-subtitle" data-i18n="guidelines.subtitle">Leia com atenção. O uso da plataforma implica concordância com estas regras.</p>
 
         <div class="dir-rule">
-            <h3>1. Respeito entre usuários</h3>
-            <p>Seja respeitoso com outros usuários. Assédio, discurso de ódio ou comportamento tóxico não são permitidos.</p>
+            <h3 data-i18n="guidelines.rules.0.title">1. Respeito entre usuários</h3>
+            <p data-i18n="guidelines.rules.0.text">Seja respeitoso com outros usuários. Assédio, discurso de ódio ou comportamento tóxico não são permitidos.</p>
         </div>
 
         <div class="dir-rule">
-            <h3>2. Conteúdo apropriado</h3>
-            <p>Não compartilhe conteúdo ofensivo, explícito ou inadequado dentro da plataforma.</p>
+            <h3 data-i18n="guidelines.rules.1.title">2. Conteúdo apropriado</h3>
+            <p data-i18n="guidelines.rules.1.text">Não compartilhe conteúdo ofensivo, explícito ou inadequado dentro da plataforma.</p>
         </div>
 
         <div class="dir-rule">
-            <h3>3. Modificações e uso do sistema</h3>
-            <p>Não tente explorar falhas, bugs ou modificar o programa de forma maliciosa.</p>
+            <h3 data-i18n="guidelines.rules.2.title">3. Modificações e uso do sistema</h3>
+            <p data-i18n="guidelines.rules.2.text">Não tente explorar falhas, bugs ou modificar o programa de forma maliciosa.</p>
         </div>
 
         <div class="dir-rule">
-            <h3>4. Privacidade</h3>
-            <p>Não colete, compartilhe ou utilize dados de outros usuários sem consentimento.</p>
+            <h3 data-i18n="guidelines.rules.3.title">4. Privacidade</h3>
+            <p data-i18n="guidelines.rules.3.text">Não colete, compartilhe ou utilize dados de outros usuários sem consentimento.</p>
         </div>
 
         <div class="dir-rule">
-            <h3>5. Uso do launcher</h3>
-            <p>O usuário é responsável pelos arquivos (jogos/emuladores) adicionados ao programa.</p>
+            <h3 data-i18n="guidelines.rules.4.title">5. Uso do launcher</h3>
+            <p data-i18n="guidelines.rules.4.text">O usuário é responsável pelos arquivos (jogos/emuladores) adicionados ao programa.</p>
         </div>
 
         <div class="dir-rule">
-            <h3>6. Atualizações e mudanças</h3>
-            <p>O sistema pode ser atualizado a qualquer momento para melhorias e correções.</p>
+            <h3 data-i18n="guidelines.rules.5.title">6. Atualizações e mudanças</h3>
+            <p data-i18n="guidelines.rules.5.text">O sistema pode ser atualizado a qualquer momento para melhorias e correções.</p>
         </div>
 
         <div class="dir-rule">
-            <h3>7. Penalidades</h3>
-            <p>O descumprimento das regras pode resultar em restrições de uso do programa.</p>
+            <h3 data-i18n="guidelines.rules.6.title">7. Penalidades</h3>
+            <p data-i18n="guidelines.rules.6.text">O descumprimento das regras pode resultar em restrições de uso do programa.</p>
         </div>
 
         <div class="dir-rule">
-            <h3>8. Respeito e convivência</h3>
-            <p>Trate todos com respeito. Não é permitido assédio, insultos ou comportamento tóxico dentro da plataforma.</p>
+            <h3 data-i18n="guidelines.rules.7.title">8. Respeito e convivência</h3>
+            <p data-i18n="guidelines.rules.7.text">Trate todos com respeito. Não é permitido assédio, insultos ou comportamento tóxico dentro da plataforma.</p>
         </div>
 
         <div class="dir-rule">
-            <h3>9. Discriminação e preconceito</h3>
-            <p>Não é permitido qualquer tipo de preconceito ou discriminação, incluindo (mas não limitado a) raça, etnia, nacionalidade, religião, gênero, orientação sexual ou deficiência.</p>
+            <h3 data-i18n="guidelines.rules.8.title">9. Discriminação e preconceito</h3>
+            <p data-i18n="guidelines.rules.8.text">Não é permitido qualquer tipo de preconceito ou discriminação, incluindo (mas não limitado a) raça, etnia, nacionalidade, religião, gênero, orientação sexual ou deficiência.</p>
         </div>
 
         <div class="dir-rule">
-            <h3>10. Discurso de ódio</h3>
-            <p>Conteúdos ou atitudes que incentivem ódio, violência ou exclusão de qualquer grupo não serão tolerados.</p>
+            <h3 data-i18n="guidelines.rules.9.title">10. Discurso de ódio</h3>
+            <p data-i18n="guidelines.rules.9.text">Conteúdos ou atitudes que incentivem ódio, violência ou exclusão de qualquer grupo não serão tolerados.</p>
         </div>
 
         <div class="dir-rule">
-            <h3>11. Ambiente seguro</h3>
-            <p>Nosso objetivo é manter um ambiente seguro e acolhedor para todos os usuários.</p>
+            <h3 data-i18n="guidelines.rules.10.title">11. Ambiente seguro</h3>
+            <p data-i18n="guidelines.rules.10.text">Nosso objetivo é manter um ambiente seguro e acolhedor para todos os usuários.</p>
         </div>
     </div>
 </body>

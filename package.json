@@ -1,34 +1,45 @@
 {
   "name": "eclipse-7",
-  "version": "1.0.4",
+  "version": "1.1.44",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
+    "test": "node --test tests/*.test.js",
     "build": "electron-builder"
   },
   "dependencies": {
-    "electron-updater": "^6.3.9"
+    "@supabase/supabase-js": "^2.121.0",
+    "discord-rpc": "^4.0.1",
+    "dotenv": "^18.0.10",
+    "electron-updater": "^6.3.9",
+    "ws": "^7.5.10"
   },
   "devDependencies": {
     "electron": "^33.0.0",
-    "electron-builder": "^25.0.0"
+    "electron-builder": "^26.18.0"
   },
   "build": {
-    "appId": "com.sagile.emulator",
+    "appId": "com.eclipse.launcher",
     "productName": "Eclipse-7",
-    "icon": "favicon.png",
+    "icon": "build/icon.ico",
     "publish": {
       "provider": "github",
       "owner": "dekamiles23",
-      "repo": "Sagile-Studios"
+      "repo": "eclipse-7"
     },
     "win": {
       "target": "nsis",
-      "icon": "favicon.png"
+      "icon": "favicon.png",
+      "artifactName": "Eclipse-7-Setup.exe"
     },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true
     }
-  }
+  },
+  "description": "",
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs"
 }

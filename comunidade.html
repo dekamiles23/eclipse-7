@@ -89,6 +89,79 @@
         .forum-rules-box h3 { color: var(--neon-blue); margin-bottom: 16px; font-size: 18px; }
         .forum-rules-box ul { color: var(--text-secondary); font-size: 14px; line-height: 2; padding-left: 20px; }
         .forum-rules-close { margin-top: 20px; background: rgba(0,212,255,0.1); border: 1px solid var(--neon-blue); color: var(--neon-blue); padding: 8px 20px; border-radius: 20px; cursor: pointer; font-size: 13px; }
+
+        /* Discussões */
+        .forum-wrap { width: min(1180px, 100%); margin: 0 auto; padding: 24px 16px 48px; box-sizing: border-box; }
+        @supports (padding: 24px clamp(16px, 3vw, 36px) 48px) {
+            .forum-wrap { padding: 24px clamp(16px, 3vw, 36px) 48px; }
+        }
+        .discussion-heading { display:flex; align-items:flex-end; justify-content:space-between; gap:16px; padding:4px 0 18px; border-bottom:1px solid rgba(105,177,255,.2); }
+        .discussion-heading h2 { color:#f3f8ff; font-size:25px; letter-spacing:-.7px; text-transform:none; margin:0; }
+        @supports (font-size: clamp(25px,3vw,34px)) {
+            .discussion-heading h2 { font-size:clamp(25px,3vw,34px); }
+        }
+        .discussion-heading p { color:#9ab2c9; margin:7px 0 0; font-size:13px; }
+        .discussion-rules { flex:0 0 auto; }
+        .discussion-tabs { display:flex; align-items:center; gap:24px; height:48px; border-bottom:1px solid rgba(105,177,255,.16); margin-bottom:16px; }
+        .discussion-tab { height:100%; padding:0 2px; border:0; border-bottom:2px solid transparent; color:#a9bbce; background:none; font-size:14px; font-weight:700; cursor:pointer; }
+        .discussion-tab:hover,.discussion-tab:focus-visible { color:#fff; }
+        .discussion-tab.active { color:#fff; border-bottom-color:var(--neon-blue); }
+        .discussion-layout { display:grid; grid-template-columns:minmax(0, 1fr) 286px; gap:18px; align-items:start; }
+        .discussion-main { min-width:0; }
+        .discussion-listbar { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:38px; padding:0 12px; color:#91abc2; background:rgba(8,19,35,.76); border:1px solid rgba(105,177,255,.1); font-size:12px; }
+        .discussion-listbar strong { color:#e3f1ff; font-weight:600; }
+        .discussion-list { display:flex; flex-direction:column; gap:2px; margin-top:3px; }
+        .discussion-row { display:grid; grid-template-columns:24px minmax(0,1fr) auto; align-items:center; gap:12px; min-height:66px; padding:10px 13px; background:rgba(43,72,101,.88); border:1px solid rgba(121,177,225,.11); transition:background .16s,border-color .16s,transform .16s; animation:topic-in .24s both; }
+        .discussion-row:hover { background:rgba(55,91,126,.96); border-color:rgba(0,212,255,.35); transform:translateX(2px); }
+        .discussion-row:focus-within { outline:2px solid var(--neon-blue); outline-offset:1px; }
+        @keyframes topic-in { from {opacity:0; transform:translateY(5px)} to {opacity:1; transform:translateY(0)} }
+        .discussion-mark { color:#83c8ee; font-size:17px; text-align:center; }
+        .discussion-topic { min-width:0; }
+        .discussion-topic-title { display:block; overflow:hidden; color:#f6f9ff; text-overflow:ellipsis; white-space:nowrap; font-size:15px; font-weight:750; line-height:1.35; }
+        .discussion-topic-title:hover { color:#a7eaff; }
+        .discussion-topic-preview { overflow:hidden; color:#b6c5d4; font-size:12px; line-height:1.4; text-overflow:ellipsis; white-space:nowrap; margin-top:3px; }
+        .discussion-topic-author { color:#92d9ff; font-size:11px; margin-top:4px; }
+        .discussion-topic-meta { display:flex; align-items:center; justify-content:flex-end; gap:14px; color:#b1cee4; font-size:11px; white-space:nowrap; }
+        .discussion-topic-date { min-width:88px; text-align:right; }
+        .discussion-delete { padding:4px 8px; border:1px solid rgba(255,86,132,.32); border-radius:4px; color:#ff9cb7; background:rgba(35,13,28,.4); cursor:pointer; }
+        .discussion-delete:hover { border-color:#ff6d9a; background:rgba(255,30,100,.14); }
+        .discussion-empty { padding:34px 18px; text-align:center; color:#b5c8d8; background:rgba(9,20,35,.72); border:1px solid rgba(105,177,255,.12); }
+        .discussion-empty strong { display:block; color:#eff8ff; font-size:16px; margin-bottom:7px; }
+        .discussion-sidebar { display:flex; flex-direction:column; gap:12px; }
+        .discussion-searchbox { display:flex; padding:5px; background:rgba(8,22,37,.94); border:1px solid rgba(0,212,255,.37); box-shadow:0 0 18px rgba(0,174,255,.07); }
+        .discussion-searchbox input { flex:1; width:0; padding:9px 10px; border:0; outline:0; color:#f3f8ff; background:transparent; font-size:13px; }
+        .discussion-searchbox input::placeholder { color:#829cb4; }
+        .discussion-searchbox button { width:36px; border:0; color:#031321; background:#74d7ff; font-size:16px; cursor:pointer; }
+        .discussion-start { width:100%; min-height:43px; padding:10px 12px; border:1px solid rgba(89,197,255,.42); color:#e6f8ff; background:linear-gradient(100deg,#145b7c,#174362); text-align:left; font-size:14px; font-weight:700; cursor:pointer; box-shadow:inset 0 1px rgba(255,255,255,.08); }
+        .discussion-start:hover { background:linear-gradient(100deg,#1d789d,#205778); }
+        .discussion-sidecard { padding:14px; background:rgba(8,19,32,.9); border:1px solid rgba(105,177,255,.12); }
+        .discussion-side-title { margin:0 0 12px; color:#8fa9c0; font-size:10px; letter-spacing:1.3px; text-transform:uppercase; }
+        .discussion-category { display:flex; align-items:center; justify-content:space-between; width:100%; padding:10px 9px; border:0; border-left:3px solid transparent; color:#c9d8e5; background:transparent; text-align:left; font-size:13px; font-weight:650; cursor:pointer; }
+        .discussion-category:hover,.discussion-category.active { color:#fff; border-left-color:#50cfff; background:rgba(0,175,226,.16); }
+        .discussion-category span:last-child { color:#8da7bd; font-size:11px; }
+        .discussion-guidelines { display:block; width:100%; padding:12px; border:0; color:#dceaf5; background:rgba(9,20,34,.94); text-align:left; cursor:pointer; }
+        .discussion-guidelines:hover { color:#81deff; background:rgba(18,41,61,.98); }
+        .forum-compose { margin:0; border-radius:4px; background:rgba(20,38,56,.98); }
+        .forum-compose[hidden] { display:none; }
+        .forum-compose-hint { color:#9db2c5; font-size:11px; margin:0 0 9px; }
+        .forum-compose textarea { min-height:130px; }
+        .forum-img-btn { flex:0 0 36px; }
+        .forum-post-btn { margin-left:auto; border-radius:4px; }
+        @media (max-width: 850px) {
+            .discussion-layout { grid-template-columns:minmax(0,1fr) 245px; gap:12px; }
+            .discussion-topic-meta { gap:8px; }
+            .discussion-topic-date { min-width:70px; }
+        }
+        @media (max-width: 680px) {
+            .forum-wrap { padding:16px 12px 32px; }
+            .discussion-heading { align-items:flex-start; flex-direction:column; }
+            .discussion-tabs { gap:18px; overflow-x:auto; }
+            .discussion-layout { display:flex; flex-direction:column; }
+            .discussion-sidebar { width:100%; order:-1; }
+            .discussion-row { grid-template-columns:20px minmax(0,1fr); gap:8px; }
+            .discussion-topic-meta { grid-column:2; justify-content:flex-start; }
+            .discussion-topic-date { min-width:0; text-align:left; }
+        }
     </style>
 </head>
 <body class="fullscreen-body">
@@ -100,25 +173,27 @@
             <div class="nav-left"><div class="logo-container"><div class="logo-text">ECLIPSE-7</div></div></div>
             <div class="nav-center">
                 <div class="nav-tabs">
-                    <button class="nav-tab" onclick="window.location.href='fullscreen.html';"><i class="lucide lucide-gamepad2"></i><span>Biblioteca</span></button>
-                    <button class="nav-tab" onclick="window.location.href='loja.html';"><i class="lucide lucide-shopping-cart"></i><span>Loja</span></button>
-                    <button class="nav-tab active"><i class="lucide lucide-users"></i><span>Comunidade</span></button>
-                    <button class="nav-tab" onclick="window.location.href='configuracoes.html';"><i class="lucide lucide-settings"></i><span>Configurações</span></button>
+                    <button class="nav-tab" onclick="window.location.href='fullscreen.html';"><i class="lucide lucide-gamepad2"></i><span data-i18n="nav.library">Biblioteca</span></button>
+                    <button class="nav-tab" onclick="window.location.href='loja.html';"><i class="lucide lucide-shopping-cart"></i><span data-i18n="nav.store">Loja</span></button>
+                    <button class="nav-tab active"><i class="lucide lucide-users"></i><span data-i18n="nav.community">Comunidade</span></button>
+                    <button class="nav-tab" onclick="window.location.href='configuracoes.html';"><i class="lucide lucide-settings"></i><span data-i18n="nav.settings">Configurações</span></button>
                 </div>
             </div>
             <div class="nav-right">
                 <div class="user-profile">
                     <div class="user-avatar-container" onclick="toggleProfileDropdown()">
-                        <img src="https://mir-s3-cdn-cf.behance.net/projects/404/88290a147473651.Y3JvcCwyOTAwLDIyNjgsMCwzMzc.jpg" alt="User Avatar" class="user-avatar">
+                        <img src="" alt="User Avatar" class="user-avatar" id="navUserAvatar" style="display:none;">
+                        <div id="navUserAvatarFallback" class="user-avatar" style="display:flex;align-items:center;justify-content:center;font-size:22px;background:linear-gradient(135deg,rgba(0,212,255,0.2),rgba(139,0,255,0.2));border:2px solid rgba(0,212,255,0.4);">🎮</div>
                         <div class="profile-dropdown" id="profileDropdown">
-                            <a href="#" class="dropdown-item"><i class="lucide lucide-edit"></i> Editar Perfil</a>
-                            <a href="#" class="dropdown-item"><i class="lucide lucide-smile"></i> Editar Status</a>
+                            <a href="#" class="dropdown-item" onclick="editProfile(event)" data-i18n="modals.editProfile.title"><i class="lucide lucide-edit"></i> Editar Perfil</a>
+                            <a href="#" class="dropdown-item" onclick="editStatus(event)" data-i18n="modals.editStatus.title"><i class="lucide lucide-smile"></i> Editar Status</a>
+                            <a href="#" class="dropdown-item" onclick="manageDevices(event)" data-i18n="modals.devices.title"><i class="lucide lucide-smartphone"></i> Dispositivos</a>
                             <div class="separator"></div>
-                            <a href="#" class="dropdown-item toggle-item"><i class="lucide lucide-radio"></i> Discord Rich Presence: <span class="toggle-state">ON</span></a>
+                            <a href="#" class="dropdown-item toggle-item" onclick="toggleDiscordPresence(event)"><i class="lucide lucide-radio"></i> Discord Rich Presence: <span class="toggle-state">ON</span></a>
                         </div>
                     </div>
                     <div class="user-info">
-                        <div class="username">RODRIGO</div>
+                        <div class="username" id="navUsername">User</div>
                         <div class="user-status">Online</div>
                     </div>
                     <button class="back-btn" onclick="window.location.href='fullscreen.html';"><i class="lucide lucide-arrow-left"></i></button>
@@ -129,24 +204,47 @@
 
         <main class="console-main" style="overflow-y:auto;">
             <div class="forum-wrap">
-                <div class="forum-header">
-                    <h2>COMUNIDADE</h2>
-                    <button class="forum-rules-btn" onclick="document.getElementById('forumRulesModal').classList.add('open')">📋 Diretrizes de postagem</button>
-                </div>
-
-                <!-- Compose -->
-                <div class="forum-compose">
-                    <textarea id="forumPostText" placeholder="Compartilhe algo com a comunidade..."></textarea>
-                    <div id="forumImgPreview" class="forum-img-preview"></div>
-                    <div class="forum-compose-actions">
-                        <button class="forum-img-btn" title="Adicionar imagem" onclick="document.getElementById('forumImgInput').click()">🖼</button>
-                        <input type="file" id="forumImgInput" accept="image/*" multiple hidden onchange="previewForumImages(this)">
-                        <button class="forum-post-btn" onclick="submitForumPost()">Publicar</button>
+                <div class="forum-header discussion-heading">
+                    <div class="discussion-heading-copy">
+                        <h2 data-i18n="community.title">COMUNIDADE</h2>
+                        <p>Compartilhe ideias, tire dúvidas e converse sobre jogos.</p>
                     </div>
+                    <button class="forum-rules-btn discussion-rules" onclick="document.getElementById('forumRulesModal').classList.add('open')" data-i18n="community.guidelinesBtn">📋 Diretrizes de postagem</button>
+                </div>
+                <div class="discussion-tabs" role="tablist" aria-label="Seções da comunidade">
+                    <button class="discussion-tab" type="button" role="tab" onclick="setForumScope('all', this)">Tudo</button>
+                    <button class="discussion-tab active" type="button" role="tab" aria-selected="true" onclick="setForumScope('discussions', this)">Discussões</button>
+                    <button class="discussion-tab" type="button" role="tab" onclick="setForumScope('mine', this)">Minhas discussões</button>
                 </div>
 
-                <!-- Feed -->
-                <div id="forumFeed"></div>
+                <div class="discussion-layout">
+                    <section class="discussion-main" aria-label="Lista de discussões">
+                        <div class="discussion-listbar"><span id="forumListSummary">Carregando discussões…</span><strong>Mais recentes</strong></div>
+                        <div id="forumFeed" class="discussion-list" aria-live="polite"></div>
+                    </section>
+                    <aside class="discussion-sidebar" aria-label="Ferramentas de discussão">
+                        <label class="discussion-searchbox">
+                            <input id="forumSearch" type="search" placeholder="Buscar discussões" aria-label="Buscar discussões">
+                            <button type="button" aria-label="Buscar">⌕</button>
+                        </label>
+                        <button class="discussion-start" type="button" onclick="toggleForumComposer()">＋ Iniciar uma nova discussão</button>
+                        <section class="forum-compose" id="forumComposer" hidden>
+                            <p class="forum-compose-hint">Use a primeira linha como título; o restante vira o texto da discussão.</p>
+                            <textarea id="forumPostText" data-i18n-placeholder="community.compose.placeholder" placeholder="Título da discussão&#10;&#10;Conteúdo da mensagem..."></textarea>
+                            <div id="forumImgPreview" class="forum-img-preview"></div>
+                            <div class="forum-compose-actions">
+                                <button class="forum-img-btn" title="Adicionar imagem" onclick="document.getElementById('forumImgInput').click()">🖼</button>
+                                <input type="file" id="forumImgInput" accept="image/*" multiple hidden onchange="previewForumImages(this)">
+                                <button class="forum-post-btn" onclick="submitForumPost()">Publicar discussão</button>
+                            </div>
+                        </section>
+                        <section class="discussion-sidecard">
+                            <h3 class="discussion-side-title">Subfóruns</h3>
+                            <button class="discussion-category active" type="button" onclick="setForumCategory(this)"><span>Discussões gerais</span><span id="forumTopicCount">0</span></button>
+                        </section>
+                        <button class="discussion-guidelines" type="button" onclick="document.getElementById('forumRulesModal').classList.add('open')">▣ Regras e diretrizes para discussões</button>
+                    </aside>
+                </div>
             </div>
         </main>
     </div>
@@ -154,31 +252,163 @@
     <!-- Controller HUD -->
     <div class="controller-hud" id="controllerHud"></div>
 
-    <!-- Modal Regras -->
-    <div class="forum-rules-modal" id="forumRulesModal">
-        <div class="forum-rules-box">
-            <h3>📋 Diretrizes de Postagem</h3>
-            <ul>
-                <li>Não poste conteúdo explícito ou impróprio</li>
-                <li>Não poste conteúdo preconceituoso ou de ataques</li>
-                <li>Seja respeitoso com todos os membros</li>
-                <li>Não faça flood nos comentários dos posts</li>
-                <li>Não poste conteúdo enganoso ou de propaganda</li>
-            </ul>
-            <button class="forum-rules-close" onclick="document.getElementById('forumRulesModal').classList.remove('open')">Entendido</button>
+    <!-- Modal Editar Perfil -->
+    <div id="editProfileModal" class="modal-overlay">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h2><i class="lucide lucide-edit"></i> <span data-i18n="modals.editProfile.title">Editar Perfil</span></h2>
+                <span class="modal-close" onclick="closeEditProfileModal()">✕</span>
+            </div>
+            <div class="modal-body">
+                <div class="form-group edit-profile-avatar-block">
+                    <label data-i18n="modals.editProfile.photoLabel">Foto do perfil</label>
+                    <p class="edit-profile-avatar-hint" data-i18n="modals.editProfile.photoHint">Imagem em uso hoje (altere escolhendo outra foto no explorador).</p>
+                    <div class="edit-profile-avatar-row">
+                        <img id="editProfileAvatarPreview" class="edit-profile-avatar-preview" src="" alt="Sua foto de perfil" width="120" height="120">
+                        <div class="edit-profile-avatar-actions">
+                            <input type="file" id="editProfileAvatarInput" accept="image/*" hidden>
+                            <button type="button" class="btn-save" id="editProfileAvatarBtn" data-i18n="modals.editProfile.choosePhoto">Escolher foto…</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label data-i18n="modals.editProfile.nameLabel">Nome:</label>
+                    <input type="text" id="profileName" placeholder="Digite seu nome" value="User">
+                </div>
+                <div class="modal-actions">
+                    <button class="btn-save" onclick="saveProfile()"><i class="lucide lucide-save"></i> <span data-i18n="modals.editProfile.saveButton">Salvar Perfil</span></button>
+                    <button class="btn-cancel" onclick="closeEditProfileModal()" data-i18n="modals.editProfile.cancelButton">Cancelar</button>
+                </div>
+            </div>
         </div>
     </div>
 
-    <script src="script.js"></script>
-    <script>
-        const FORUM_KEY = 'sagile_forum_posts';
-        let forumPendingImages = [];
+    <!-- Modal Editar Status -->
+    <div id="editStatusModal" class="modal-overlay">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h2><i class="lucide lucide-smile"></i> <span data-i18n="modals.editStatus.title">Editar Status</span></h2>
+                <span class="modal-close" onclick="closeEditStatusModal()">✕</span>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <textarea id="statusText" placeholder="" maxlength="150"></textarea>
+                    <div class="char-counter"><span id="charCount">0</span>/150</div>
+                </div>
+                <div class="modal-actions">
+                    <button class="btn-save" onclick="saveStatus()"><i class="lucide lucide-save"></i> <span data-i18n="modals.editStatus.saveButton">Salvar Status</span></button>
+                    <button class="btn-cancel" onclick="closeEditStatusModal()" data-i18n="modals.editStatus.cancelButton">Cancelar</button>
+                </div>
+            </div>
+        </div>
+    </div>
 
-        function loadForumPosts() {
-            try { return JSON.parse(localStorage.getItem(FORUM_KEY)) || []; } catch { return []; }
+    <!-- Modal Dispositivos -->
+    <div id="devicesModal" class="modal-overlay">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h2><i class="lucide lucide-smartphone"></i> <span data-i18n="modals.devices.title">Dispositivos</span></h2>
+                <span class="modal-close" onclick="closeDevicesModal()">✕</span>
+            </div>
+            <div class="modal-body">
+                <div class="devices-list">
+                    <div class="device-item">
+                        <div class="device-icon">💻</div>
+                        <div class="device-info">
+                            <div class="device-name" data-i18n="modals.devices.pcName">PC - Windows</div>
+                            <div class="device-status" data-i18n="modals.devices.pcStatus">Ativo agora</div>
+                        </div>
+                    </div>
+                    <div class="device-item">
+                        <div class="device-icon">📱</div>
+                        <div class="device-info">
+                            <div class="device-name" data-i18n="modals.devices.mobileName">Celular - Android</div>
+                            <div class="device-status" data-i18n="modals.devices.mobileStatus">Ativo 2 horas atrás</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Regras -->
+    <div class="forum-rules-modal" id="forumRulesModal">
+        <div class="forum-rules-box">
+            <h3 data-i18n="community.guidelinesModal.title">📋 Diretrizes de Postagem</h3>
+            <ul>
+                <li data-i18n="community.guidelinesModal.rules.0">Não poste conteúdo explícito ou impróprio</li>
+                <li data-i18n="community.guidelinesModal.rules.1">Não poste conteúdo preconceituoso ou de ataques</li>
+                <li data-i18n="community.guidelinesModal.rules.2">Seja respeitoso com todos os membros</li>
+                <li data-i18n="community.guidelinesModal.rules.3">Não faça flood nos comentários dos posts</li>
+                <li data-i18n="community.guidelinesModal.rules.4">Não poste conteúdo enganoso ou de propaganda</li>
+            </ul>
+            <button class="forum-rules-close" onclick="document.getElementById('forumRulesModal').classList.remove('open')" data-i18n="community.guidelinesModal.agree">Entendido</button>
+        </div>
+    </div>
+
+    <script src="i18n/i18n.js"></script>
+    <script src="i18n-switcher.js"></script>
+    <script src="profile-sync.js"></script>
+    <script src="script.js"></script>
+    <script src="theme.js"></script>
+    <script>
+        const SESSION_KEY = 'eclipse7_supabase_session';
+        let forumPendingImages = [];
+        let forumPosts = [];
+        let forumUserId = null;
+        let forumScope = 'discussions';
+
+        function getForumSession() {
+            return localStorage.getItem(SESSION_KEY);
         }
-        function saveForumPosts(posts) {
-            localStorage.setItem(FORUM_KEY, JSON.stringify(posts));
+
+        function showCommunityLogin(messageText = 'Entre com sua conta online para carregar e publicar no feed.') {
+            const feed = document.getElementById('forumFeed');
+            const box = document.createElement('div');
+            box.className = 'forum-post';
+            box.style.maxWidth = '520px';
+            box.style.margin = '32px auto';
+            const title = document.createElement('h3');
+            title.textContent = 'Conectar conta online';
+            title.style.color = 'var(--neon-blue)';
+            const message = document.createElement('p');
+            message.textContent = messageText;
+            message.style.color = 'var(--text-secondary)';
+            const email = document.createElement('input');
+            email.type = 'email'; email.autocomplete = 'username'; email.placeholder = 'E-mail da conta online';
+            email.className = 'profile-input';
+            const password = document.createElement('input');
+            password.type = 'password'; password.autocomplete = 'current-password'; password.placeholder = 'Senha';
+            password.className = 'profile-input';
+            const login = document.createElement('button');
+            login.className = 'forum-post-btn'; login.textContent = 'Entrar na conta online';
+            login.style.marginLeft = '0';
+            login.onclick = async () => {
+                login.disabled = true;
+                message.textContent = 'Conectando…';
+                try {
+                    const result = await window.sagileExtensions.authSignIn(email.value.trim(), password.value);
+                    if (!result?.ok || !result.encryptedSession) throw new Error(result?.error || 'Não foi possível entrar.');
+                    localStorage.setItem(SESSION_KEY, result.encryptedSession);
+                    await loadForumPosts();
+                } catch (err) { message.textContent = err.message; }
+                finally { login.disabled = false; }
+            };
+            box.append(title, message, email, password, login);
+            feed.replaceChildren(box);
+            email.focus();
+        }
+
+        async function loadForumPosts() {
+            const session = getForumSession();
+            if (!session) throw new Error('Entre na sua conta online para carregar a comunidade.');
+            const auth = await window.sagileExtensions.authCheckStatus(session);
+            if (!auth?.authenticated || !auth.user?.id) throw new Error('Sua sessão online expirou. Entre novamente.');
+            forumUserId = auth.user.id;
+            const result = await window.sagileExtensions.communityList(session);
+            if (!result?.ok) throw new Error(result?.error || 'Não foi possível carregar as postagens.');
+            forumPosts = result.posts || [];
+            renderForumFeed();
         }
 
         function previewForumImages(input) {
@@ -196,86 +426,98 @@
             input.value = '';
         }
 
-        function submitForumPost() {
+        async function submitForumPost() {
             const text = document.getElementById('forumPostText').value.trim();
             if (!text && !forumPendingImages.length) return;
+            const session = getForumSession();
+            if (!session) { alert('Entre na sua conta online para publicar.'); return; }
             const profile = (() => { try { return JSON.parse(localStorage.getItem('sagile_profile')) || {}; } catch { return {}; } })();
-            const post = {
-                id: Date.now(),
-                author: profile.name || 'RODRIGO',
-                avatar: profile.avatar || 'https://mir-s3-cdn-cf.behance.net/projects/404/88290a147473651.Y3JvcCwyOTAwLDIyNjgsMCwzMzc.jpg',
-                text,
-                images: [...forumPendingImages],
-                time: new Date().toLocaleString('pt-BR'),
-                likes: 0,
-                rating: 0
-            };
-            const posts = loadForumPosts();
-            posts.unshift(post);
-            saveForumPosts(posts);
-            document.getElementById('forumPostText').value = '';
-            document.getElementById('forumImgPreview').innerHTML = '';
-            forumPendingImages = [];
-            renderForumFeed();
+            const button = document.querySelector('.forum-post-btn');
+            button.disabled = true;
+            try {
+                const result = await window.sagileExtensions.communityCreate(session, {
+                    text,
+                    authorName: profile.name || 'Jogador',
+                    images: [...forumPendingImages]
+                });
+                if (!result?.ok) throw new Error(result?.error || 'Não foi possível publicar.');
+                document.getElementById('forumPostText').value = '';
+                document.getElementById('forumImgPreview').innerHTML = '';
+                forumPendingImages = [];
+                document.getElementById('forumComposer').hidden = true;
+                await loadForumPosts();
+            } catch (err) { alert(err.message); }
+            finally { button.disabled = false; }
         }
 
         function renderForumFeed() {
             const feed = document.getElementById('forumFeed');
-            const posts = loadForumPosts();
-            if (!posts.length) {
-                feed.innerHTML = '<p style="color:var(--text-secondary);text-align:center;padding:40px;">Nenhuma postagem ainda. Seja o primeiro!</p>';
-                return;
+            const query = (document.getElementById('forumSearch')?.value || '').trim().toLocaleLowerCase('pt-BR');
+            const visible = forumPosts.filter(post => {
+                if (forumScope === 'mine' && post.author_id !== forumUserId) return false;
+                const haystack = `${post.author_name || ''} ${post.text || ''}`.toLocaleLowerCase('pt-BR');
+                return !query || haystack.includes(query);
+            });
+            document.getElementById('forumTopicCount').textContent = forumPosts.length;
+            document.getElementById('forumListSummary').innerHTML = `<strong>Exibindo ${visible.length}</strong> de ${forumPosts.length} discussões`;
+            feed.replaceChildren();
+            if (!visible.length) {
+                const empty = document.createElement('div'); empty.className = 'discussion-empty';
+                const title = document.createElement('strong');
+                title.textContent = forumPosts.length ? 'Nenhum resultado para esta busca' : 'Nenhuma discussão ainda';
+                const detail = document.createElement('span');
+                detail.textContent = forumPosts.length ? 'Tente outras palavras ou inicie um tópico.' : 'Comece a conversa com a comunidade.';
+                empty.append(title, detail); feed.appendChild(empty); return;
             }
-            feed.innerHTML = '';
-            posts.forEach(post => {
-                const el = document.createElement('div');
-                el.className = 'forum-post';
-                const imgs = (post.images || []).map(src => `<img src="${src}" onclick="window.open('${src}','_blank')">`).join('');
-                const stars = [1,2,3,4,5].map(s =>
-                    `<span class="forum-star ${s <= post.rating ? 'active' : ''}" onclick="ratePost(${post.id},${s})">★</span>`
-                ).join('');
-                el.innerHTML = `
-                    <div class="forum-post-header">
-                        <img class="forum-post-avatar" src="${post.avatar}" alt="">
-                        <span class="forum-post-author">${post.author}</span>
-                        <span class="forum-post-time">${post.time}</span>
-                    </div>
-                    ${post.text ? `<div class="forum-post-text">${post.text}</div>` : ''}
-                    ${imgs ? `<div class="forum-post-images">${imgs}</div>` : ''}
-                    <div class="forum-post-footer">
-                        <button class="forum-like-btn" onclick="likePost(${post.id}, this)">👍 ${post.likes}</button>
-                        <div class="forum-rating">${stars}</div>
-                        <button class="forum-delete-btn" onclick="deletePost(${post.id})">🗑 Deletar</button>
-                    </div>
-                `;
-                feed.appendChild(el);
+            visible.forEach((post, index) => {
+                const row = document.createElement('article'); row.className = 'discussion-row'; row.style.animationDelay = `${Math.min(index, 10) * 22}ms`;
+                const marker = document.createElement('span'); marker.className = 'discussion-mark'; marker.textContent = Array.isArray(post.image_urls) && post.image_urls.length ? '▧' : '▱';
+                const topic = document.createElement('div'); topic.className = 'discussion-topic';
+                const lines = String(post.text || '').split(/\r?\n/);
+                const title = document.createElement('strong'); title.className = 'discussion-topic-title';
+                title.textContent = (lines.find(line => line.trim()) || 'Discussão sem título').trim().slice(0, 120);
+                const previewText = lines.slice(1).join(' ').trim() || (lines.length === 1 ? '' : '');
+                if (previewText) { const preview = document.createElement('div'); preview.className = 'discussion-topic-preview'; preview.textContent = previewText; topic.append(title, preview); }
+                else topic.appendChild(title);
+                const author = document.createElement('div'); author.className = 'discussion-topic-author'; author.textContent = post.author_name || 'Jogador'; topic.appendChild(author);
+                const meta = document.createElement('div'); meta.className = 'discussion-topic-meta';
+                const date = document.createElement('span'); date.className = 'discussion-topic-date';
+                date.textContent = post.created_at ? new Date(post.created_at).toLocaleString('pt-BR', { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' }) : '';
+                meta.appendChild(date);
+                if (post.author_id === forumUserId) {
+                    const remove = document.createElement('button'); remove.className = 'discussion-delete'; remove.type = 'button'; remove.textContent = 'Apagar';
+                    remove.setAttribute('aria-label', `Apagar discussão de ${post.author_name || 'Jogador'}`);
+                    remove.onclick = () => deletePost(post.id); meta.appendChild(remove);
+                }
+                row.append(marker, topic, meta); feed.appendChild(row);
             });
         }
 
-        function deletePost(id) {
+        function toggleForumComposer() {
+            const composer = document.getElementById('forumComposer');
+            composer.hidden = !composer.hidden;
+            if (!composer.hidden) document.getElementById('forumPostText').focus();
+        }
+
+        function setForumScope(scope, button) {
+            forumScope = scope;
+            document.querySelectorAll('.discussion-tab').forEach(tab => {
+                const active = tab === button;
+                tab.classList.toggle('active', active);
+                tab.setAttribute('aria-selected', active ? 'true' : 'false');
+            });
+            renderForumFeed();
+        }
+
+        function setForumCategory(button) {
+            document.querySelectorAll('.discussion-category').forEach(category => category.classList.toggle('active', category === button));
+        }
+
+        async function deletePost(id) {
             if (!confirm('Deletar esta postagem?')) return;
-            const posts = loadForumPosts().filter(p => p.id !== id);
-            saveForumPosts(posts);
-            renderForumFeed();
-        }
-
-        function likePost(id, btn) {
-            const posts = loadForumPosts();
-            const p = posts.find(p => p.id === id);
-            if (!p) return;
-            p.likes++;
-            saveForumPosts(posts);
-            btn.classList.add('liked');
-            btn.innerHTML = `👍 ${p.likes}`;
-        }
-
-        function ratePost(id, stars) {
-            const posts = loadForumPosts();
-            const p = posts.find(p => p.id === id);
-            if (!p) return;
-            p.rating = stars;
-            saveForumPosts(posts);
-            renderForumFeed();
+            const result = await window.sagileExtensions.communityDelete(getForumSession(), id);
+            if (!result?.ok) { alert(result?.error || 'Não foi possível apagar a postagem.'); return; }
+            await loadForumPosts();
         }
 
         function toggleProfileDropdown() {
@@ -290,7 +532,12 @@
             if (window.electronAPI) window.electronAPI.quit(); else window.close();
         }
 
-        document.addEventListener('DOMContentLoaded', renderForumFeed);
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('forumSearch').addEventListener('input', renderForumFeed);
+            loadForumPosts().catch(err => {
+                showCommunityLogin(err.message);
+            });
+        });
     </script>
 </body>
 </html>

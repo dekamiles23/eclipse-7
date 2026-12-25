@@ -1,0 +1,1362 @@
+{
+  "brand": {
+    "name": "ECLIPSE-7"
+  },
+  "app": {
+    "version": "Version",
+    "versionUnknown": "unknown",
+    "betaWarning": "System in beta version"
+  },
+  "nav": {
+    "home": "Home",
+    "system": "System",
+    "settings": "Settings",
+    "tools": "Tools",
+    "games": "Games",
+    "library": "Library",
+    "store": "Store",
+    "community": "Community",
+    "exit": "Exit",
+    "back": "Back",
+    "backToLibrary": "Back to Library",
+    "manageProfiles": "Manage Profiles",
+    "close": "Close",
+    "friends": "Friends",
+    "screenshots": "Screenshots",
+    "notifications": "Notifications"
+  },
+  "common": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "close": "Close",
+    "confirm": "Confirm",
+    "edit": "Edit",
+    "delete": "Delete",
+    "remove": "Remove",
+    "add": "Add",
+    "search": "Search",
+    "filter": "Filter",
+    "all": "All",
+    "none": "None",
+    "yes": "Yes",
+    "no": "No",
+    "play": "Play",
+    "playing": "Play Now",
+    "copy": "Copy",
+    "open": "Open",
+    "browse": "Browse",
+    "select": "Select",
+    "loading": "Loading...",
+    "notFound": "Not found",
+    "error": "Error",
+    "success": "Success",
+    "warning": "Warning",
+    "info": "Information",
+    "optional": "Optional",
+    "required": "Required",
+    "default": "Default",
+    "custom": "Custom",
+    "online": "Online",
+    "offline": "Offline",
+    "active": "Active",
+    "inactive": "Inactive",
+    "enabled": "Enabled",
+    "disabled": "Disabled",
+    "on": "On",
+    "off": "Off",
+    "new": "New",
+    "create": "Create",
+    "update": "Update",
+    "apply": "Apply",
+    "reset": "Reset",
+    "refresh": "Refresh",
+    "test": "Test",
+    "install": "Install",
+    "download": "Download",
+    "upload": "Upload",
+    "import": "Import",
+    "export": "Export",
+    "favorite": "Favorite",
+    "unfavorite": "Unfavorite",
+    "hidden": "Hidden",
+    "visible": "Visible",
+    "recent": "Recent",
+    "popular": "Popular",
+    "recommended": "Recommended",
+    "featured": "Featured",
+    "free": "Free",
+    "premium": "Premium",
+    "demo": "Demo",
+    "trial": "Trial"
+  },
+  "profile": {
+    "title": "Profiles",
+    "subtitle": "Who's playing?",
+    "enter": "Enter",
+    "newProfile": "New Profile",
+    "editProfile": {
+      "photoLabel": "Profile Picture",
+      "photoHint": "Current image (change by selecting another photo in explorer).",
+      "choosePhoto": "Choose photo...",
+      "nameLabel": "Name:",
+      "pronounLabel": "Pronoun:",
+      "gamerTagLabel": "Gamer Tag:"
+    },
+    "deleteProfile": "Delete Profile",
+    "avatar": "Profile Picture",
+    "choosePhoto": "Choose photo...",
+    "photoHint": "Current image (change by selecting another photo in explorer).",
+    "name": "Name",
+    "pronoun": "Pronoun",
+    "selectPronoun": "Select a pronoun",
+    "pronouns": {
+      "he": "He/Him",
+      "she": "She/Her",
+      "they": "They/Them",
+      "any": "Any"
+    },
+    "gamerTag": "Gamer Tag",
+    "noGameSelected": "No game selected",
+    "lastAccess": "Last access",
+    "status": "Status",
+    "editStatus": {
+      "placeholder": "Think of something awesome..."
+    },
+    "statusPlaceholder": "Think of something awesome...",
+    "characterCount": "/150",
+    "devices": {
+      "title": "Devices",
+      "modalTitle": "Devices"
+    },
+    "activeNow": "Active now",
+    "activeAgo": "Active {{time}} ago",
+    "deleteConfirm": "Delete profile '{{name}}'? All data for this profile will be permanently erased.",
+    "saveSuccess": "Profile saved successfully!",
+    "friends": {
+      "title": "Friends",
+      "addFriends": "Add Friends",
+      "friendCodePlaceholder": "Enter friend code",
+      "add": "Add",
+      "yourCode": "Your friend code:",
+      "copy": "Copy",
+      "online": "Online",
+      "all": "All",
+      "requests": "Requests",
+      "empty": "No friends",
+      "emptyOnline": "No friends online",
+      "emptyRequests": "No requests"
+    }
+  },
+  "system": {
+    "title": "System",
+    "whatsNew": "What's New",
+    "clearCarousel": "Remove added games",
+    "scannedLibrary": "Library (scanned)",
+    "clearLibrary": "Clear scanned library",
+    "addGame": "Add Game",
+    "addGameManual": "Add game manually",
+    "openGame": "Open Game",
+    "openIso": "Open ISO Disc",
+    "fullGaming": "Full Gaming",
+    "pause": "Pause",
+    "saveState": "Save State",
+    "changeController": "Change Controller",
+    "videoCapture": "Video Capture",
+    "exit": "Exit",
+    "progress": {
+      "title": "Progress Data",
+      "resetData": "Reset data",
+      "mostPlayed": "Most played game",
+      "totalAchievements": "Total achievements",
+      "playTime": "Play time",
+      "status": {
+        "notStarted": "Not started",
+        "playing": "Playing",
+        "completed": "Completed",
+        "100percent": "100%",
+        "dropped": "Dropped"
+      }
+    },
+    "dropdown": {
+      "graphics": "Graphics",
+      "bios": "BIOS",
+      "controller": "Controller",
+      "audio": "Audio",
+      "gameFolder": "Game Folder",
+      "library": "Library",
+      "achievements": "Achievements",
+      "memoryCards": "Memory Cards",
+      "online": "Online",
+      "shortcuts": "Shortcuts",
+      "configEditor": "Config Editor",
+      "testController": "Controller Test",
+      "patches": "Patches",
+      "cheats": "Cheats",
+      "plugins": "Plugins",
+      "recording": "Recording",
+      "updates": "Updates",
+      "extensions": "Extensions",
+      "store": "Store",
+      "screenshots": "Screenshots",
+      "activateCode": "Activate Game Code",
+      "addManual": "Add Game Manually",
+      "manageMetadata": "Manage Metadata"
+    },
+    "modals": {
+      "videoCapture": {
+        "title": "Video Capture"
+      },
+      "addGame": {
+        "title": "Add Game"
+      },
+      "activateCode": {
+        "title": "Activate Game Code"
+      },
+      "manageMetadata": {
+        "title": "Manage Metadata"
+      },
+      "achievements": {
+        "title": "Achievements"
+      },
+      "library": {
+        "title": "Library"
+      },
+      "memoryCards": {
+        "title": "Memory Cards"
+      },
+      "recordings": {
+        "title": "Recordings"
+      },
+      "store": {
+        "title": "Store"
+      },
+      "notifications": {
+        "title": "Notifications"
+      },
+      "profiles": {
+        "title": "Profiles"
+      }
+    }
+  },
+  "game": {
+    "title": "Title",
+    "titlePlaceholder": "Enter title...",
+    "titleManual": "Create the game of your dreams manually",
+    "classification": "Rating",
+    "selectClassification": "Select...",
+    "platform": "Platform",
+    "selectPlatform": "Select...",
+    "genre": "Genre",
+    "selectGenre": "Select...",
+    "developer": "Developer",
+    "developerPlaceholder": "Developer name...",
+    "publisher": "Publisher",
+    "publisherPlaceholder": "Publisher name...",
+    "releaseDate": "Release date",
+    "series": "Series",
+    "seriesPlaceholder": "Series name...",
+    "completion": "Completion status",
+    "completionStates": {
+      "played": "Played",
+      "notPlayed": "Not played yet",
+      "complete": "Complete",
+      "inGame": "In progress"
+    },
+    "rating": "User rating",
+    "ratingPlaceholder": "0-10",
+    "category": "Category",
+    "selectCategory": "Select...",
+    "synopsis": "Game synopsis",
+    "synopsisPlaceholder": "Describe the game here...",
+    "cover": "Game cover",
+    "chooseCoverFile": "File",
+    "chooseCoverOnline": "Online",
+    "coverPreview": "Cover image",
+    "hidden": "Hide game",
+    "gameFolder": "Game folder",
+    "gameFolderPlaceholder": "Folder path...",
+    "executionAction": "Launch action",
+    "selectExecution": "Select...",
+    "executionTypes": {
+      "url": "URL",
+      "exe": ".EXE",
+      "emulated": "Emulated"
+    },
+    "executable": "Executable",
+    "downloadMetadata": "Download Metadata",
+    "metadataHint": "Auto-fills name, cover, description and genre",
+    "saveGame": "Save Game",
+    "manageMetadata": "Manage Metadata",
+    "metadataDescription": "Automatically searches name, cover, description and genre for all scanned games via IGDB. Games with generic names may not be found.",
+    "missingOnly": "Only games without metadata",
+    "allGames": "Update all",
+    "downloadMetadataBatch": "Download metadata (IGDB)",
+    "searching": "Searching...",
+    "metadataFound": "Metadata found",
+    "metadataNotFound": "Metadata not found",
+    "metadataTryAgain": "Try editing the game name and search again.",
+    "applyMetadata": "Apply metadata",
+    "play": "Play",
+    "closeDetails": "Close",
+    "loadingInfo": "Loading information...",
+    "playtime": "Play time",
+    "year": "Year",
+    "emptyLibrary": "No games in library",
+    "emptyLibraryAdd": "Library empty. Add games manually or import from game folder.",
+    "emptyStore": "No games available in store yet",
+    "comeBackLater": "Come back later for news!",
+    "removeConfirm": "Remove '{{title}}' from library? Game data will be deleted from the program. The original file will NOT be deleted from your computer.",
+    "favoriteAdded": "Added to favorites",
+    "favoriteRemoved": "Removed from favorites",
+    "noVideo": "No recordings yet",
+    "recordClipHint": "Press F2 to record a clip",
+    "context": {
+      "changeCover": "Change cover...",
+      "changeId": "Change ID",
+      "renameRom": "Rename ISO/ROM",
+      "openFolder": "Open file folder",
+      "hideGame": "Hide game",
+      "removeLibrary": "Remove from library",
+      "editCover": "Edit Cover",
+      "editName": "Edit Name",
+      "editExecutable": "Edit Executable",
+      "changeBanner": "Change Banner",
+      "changeIcon": "Change Icon",
+      "changeDescription": "Change Description",
+      "introVideo": "Video intro",
+      "favorite": "Favorite game",
+      "unfavorite": "Unfavorite"
+    }
+  },
+  "settings": {
+    "title": "Settings",
+    "general": {
+      "title": "General Settings",
+      "themeLabel": "Theme:",
+      "theme": "Theme",
+      "themes": {
+        "dark": "Dark",
+        "light": "Light",
+        "sakura": "Sakura",
+        "alien": "Alien",
+        "midnight": "Midnight",
+        "ruby": "Ruby",
+        "classic": "Classic",
+        "solaris": "Solaris"
+      },
+      "graphicsQualityLabel": "Graphics Quality:",
+      "graphicsQuality": "Graphics Quality",
+      "quality": {
+        "low": "Low",
+        "medium": "Medium",
+        "high": "High"
+      },
+      "resolutionLabel": "Resolution:",
+      "resolution": "Resolution",
+      "resolutions": {
+        "640x480": "640x480",
+        "800x600": "800x600",
+        "1024x768": "1024x768",
+        "1280x720": "1280x720 (default)",
+        "1366x768": "1366x768",
+        "1600x900": "1600x900",
+        "1920x1080": "1920x1080"
+      },
+      "fullscreenLabel": "Fullscreen",
+      "fullscreen": "Fullscreen",
+      "controllersTitle": "Controllers",
+      "controllerStyleLabel": "Controller Style:",
+      "controllerStyle": "Controller Style",
+      "controllerStyles": {
+        "playstation": "PlayStation Style",
+        "xbox": "Xbox Style"
+      },
+      "backgroundMusic": "Background Music",
+      "saveButton": "Save Settings",
+      "background": {
+        "title": "Background",
+        "chooseImage": "Choose background image",
+        "reset": "Restore default",
+        "hint": "Select an image to customize the app background"
+      }
+    },
+    "saveSettings": "Save Settings",
+    "saved": "Saved!",
+    "retroAchievements": {
+      "title": "RetroAchievements",
+      "usernameLabel": "RetroAchievements — Username",
+      "username": "RetroAchievements - Username",
+      "usernamePlaceholder": "Your username on retroachievements.org",
+      "apiKeyLabel": "RetroAchievements — Web API Key",
+      "apiKey": "RetroAchievements - Web API Key",
+      "apiKeyPlaceholder": "Key in Controlpanel » Keys",
+      "getKeyLink": "Get key ↗",
+      "getKey": "Get key",
+      "keyUsageHint": "— used for official covers (PS2) and real achievements in the Achievements menu.",
+      "keyUsage": "- used for official covers (PS2) and real achievements in the Achievements menu."
+    },
+    "steam": {
+      "title": "Library",
+      "label": "Import Steam games:",
+      "importButton": "Import Steam games",
+      "importing": "Importing...",
+      "description": "Automatically detects installed Steam games"
+    },
+    "apiKeys": {
+      "title": "API Keys — Game Metadata",
+      "description": "Required to search name, cover and description when adding games. All are free. Keys are stored securely and never visible in the interface.",
+      "rawgLabel": "RAWG API Key",
+      "rawgGetKey": "Get free key ↗",
+      "tgdbLabel": "TheGamesDB API Key",
+      "tgdbGetKey": "Get free key ↗",
+      "igdbLabel": "IGDB (Twitch)",
+      "igdbGetKey": "Get free credentials ↗",
+      "rawg": {
+        "label": "RAWG API Key",
+        "getKey": "Get free key"
+      },
+      "tgdb": {
+        "label": "TheGamesDB API Key",
+        "getKey": "Get free key"
+      },
+      "igdb": {
+        "label": "IGDB (Twitch)",
+        "getKey": "Get free credentials"
+      },
+      "configured": "Configured",
+      "notConfigured": "Not configured",
+      "configure": "Configure",
+      "remove": "Remove",
+      "testAndSave": "Test and save",
+      "cancel": "Cancel",
+      "pasteKey": "Paste key here...",
+      "testing": "Testing...",
+      "working": "Working! Saving...",
+      "invalid": "Invalid key or no permission."
+    },
+    "tabs": {
+      "screen": "Screen",
+      "rendering": "Rendering"
+    },
+    "graphics": {
+      "title": "Graphics",
+      "modalTitle": "Graphics Settings",
+      "api": "Graphics API",
+      "apiOptions": {
+        "dx12": "Directx12",
+        "dx11": "Directx11 (Default)",
+        "vulkan": "Vulkan",
+        "software": "Software",
+        "opengl": "OpenGL",
+        "null": "Null"
+      },
+      "adapter": "Adapter",
+      "screenMode": "Screen Mode / Resolution",
+      "screenModes": {
+        "fullscreen": "Full Screen",
+        "borderless": "Borderless",
+        "windowed": "Windowed"
+      },
+      "aspectRatio": "Aspect Ratio",
+      "aspectRatios": {
+        "16:9": "Widescreen 16:9",
+        "4:3": "Standard 4:3",
+        "native": "Native"
+      },
+      "bilinearFilter": "Bilinear Filtering",
+      "bilinearFilters": {
+        "smooth": "Smooth bilinear",
+        "sharp": "Sharp bilinear"
+      },
+      "forceWindscreen": "Force Widescreen",
+      "antiBlur": "Anti-blur",
+      "internalResolution": "Internal Resolution",
+      "internalResolutions": {
+        "native": "Native console",
+        "2x": "2x - 720p",
+        "3x": "3x - 1080p"
+      },
+      "textureFilter": "Texture Filtering",
+      "textureFilters": {
+        "bilinear": "Bilinear",
+        "forced": "Forced bilinear"
+      },
+      "speed": "Speed",
+      "cycleRate": "Cycle rate",
+      "cycleRates": {
+        "75": "75%",
+        "100": "100%",
+        "125": "125%",
+        "150": "150%",
+        "175": "175%",
+        "200": "200%",
+        "250": "250%",
+        "300": "300%"
+      },
+      "skipFrames": "Skip frames",
+      "vsync": "Enable VSync",
+      "ignoreDuplicates": "Ignore duplicate frames"
+    },
+    "audio": {
+      "title": "Audio",
+      "modalTitle": "Audio Settings",
+      "driver": "Audio driver",
+      "volume": "Volume",
+      "captureAudio": "Capture Audio"
+    },
+    "controller": {
+      "title": "Controller",
+      "modalTitle": "Controller Settings",
+      "port": "Controller Port",
+      "ports": {
+        "1": "Controller Port 1",
+        "2": "Controller Port 2",
+        "usb1": "USB Port 1",
+        "usb2": "USB Port 2",
+        "disconnected": "Disconnected",
+        "shortcuts": "Shortcut Keys"
+      },
+      "device": "Device",
+      "devices": {
+        "joystick": "Joystick",
+        "keyboard": "Keyboard"
+      },
+      "mappings": {
+        "up": "D-Pad Up",
+        "down": "D-Pad Down",
+        "left": "D-Pad Left",
+        "right": "D-Pad Right",
+        "a": "A Button",
+        "b": "B Button",
+        "x": "X Button",
+        "y": "Y Button",
+        "l1": "L1",
+        "r1": "R1",
+        "l2": "L2",
+        "r2": "R2",
+        "start": "Start",
+        "select": "Select"
+      },
+      "enableMouse": "Enable mouse",
+      "inputType": "Input or XInput",
+      "testTitle": "Controller Test",
+      "testHint": "Connect a controller and press any button to see the reaction.",
+      "customizePosition": "Customize position",
+      "dragHint": "Drag the indicators to reposition them.",
+      "noController": "No controller detected",
+      "controllerConnected": "Controller connected",
+      "profile": "Profile",
+      "newProfile": "New Profile",
+      "applyProfile": "Apply Profile",
+      "noProfileApplied": "No profile applied."
+    },
+    "bios": {
+      "title": "BIOS",
+      "modalTitle": "BIOS Settings",
+      "select": "Select BIOS",
+      "usa": "USA BIOS",
+      "europe": "Europe BIOS",
+      "japan": "Japan BIOS",
+      "noneSelected": "No file selected",
+      "browse": "Browse",
+      "saveBios": "Save"
+    },
+    "memoryCards": {
+      "title": "Memory Cards",
+      "modalTitle": "Memory Cards",
+      "memoryCards": "Memory Cards",
+      "selectedCard": "Selected card",
+      "defaultCard": "MemoryCard_01.ps2",
+      "createNew": "Create new card",
+      "importCard": "Import card"
+    },
+    "online": {
+      "title": "Online",
+      "modalTitle": "Online Settings",
+      "lan": "LAN",
+      "networkCode": "Network code",
+      "networkPlaceholder": "Enter code",
+      "noRooms": "No rooms available at the moment."
+    },
+    "shortcuts": {
+      "title": "Shortcuts",
+      "modalTitle": "Shortcuts",
+      "pause": "Pause",
+      "play": "Play",
+      "saveState": "Save state",
+      "turbo": "Enable turbo mode",
+      "fpsLimit": "Enable/Disable FPS limit",
+      "screenshot": "Save screenshot",
+      "achievements": "Open achievements list"
+    },
+    "folders": {
+      "gameFolder": "Game Folder",
+      "modalTitle": "Game Folder",
+      "selectList": "Select game list",
+      "browse": "Browse in Explorer",
+      "noGamesSelected": "No games selected.",
+      "save": "Save"
+    },
+    "gamepad": {
+      "selectTitle": "Controller Selection",
+      "playWithController": "Play with Controller",
+      "playWithKeyboard": "Play with Keyboard and Mouse"
+    },
+    "videoCapture": {
+      "title": "Video Capture",
+      "modalTitle": "Video Capture",
+      "hint": "Press {{key}} to record clips",
+      "resolution": "Resolution",
+      "resolutions": {
+        "1080p60": "1920x1080 60FPS",
+        "720p60": "1280x720 60FPS",
+        "720p30": "1280x720 30FPS",
+        "576p60": "1024x576 60FPS"
+      },
+      "bitrate": "Bitrate",
+      "bitrates": {
+        "2000": "2000 kbps",
+        "3000": "3000 kbps",
+        "5000": "5000 kbps",
+        "8000": "8000 kbps"
+      },
+      "startRecording": "Start Recording",
+      "stopRecording": "Stop Recording",
+      "recording": "Recording...",
+      "saveFolder": "Explorer",
+      "deleteRecording": "Delete",
+      "emptyRecordings": "No recordings yet",
+      "pressToRecord": "Press F2 to record a clip"
+    }
+  },
+  "tools": {
+    "title": "Tools",
+    "configEditor": {
+      "title": "Config Editor",
+      "modalTitle": "Config Editor",
+      "placeholder": "Edit settings here...",
+      "save": "Save"
+    },
+    "patches": {
+      "title": "Place your game patch here",
+      "modalTitle": "Patches",
+      "manual": "Add patch manually:",
+      "placeholder": "Paste patch code here...",
+      "addPatch": "Add Patch",
+      "automatic": "Automatic patches for each game:",
+      "apply": "Apply",
+      "applied": "Applied"
+    },
+    "cheats": {
+      "title": "Place your cheat here",
+      "modalTitle": "Cheats",
+      "code": "Cheat code:",
+      "placeholder": "Enter cheat code here...",
+      "apply": "Apply Cheat"
+    },
+    "plugins": {
+      "title": "Community Plugins",
+      "modalTitle": "Plugins",
+      "import": "Import plugin",
+      "empty": "empty"
+    },
+    "speed": {
+      "title": "Emulator Speed",
+      "modalTitle": "Emulator Speed",
+      "current": "{{value}}x",
+      "min": "0.5x",
+      "max": "3.0x",
+      "confirm": "Confirm"
+    },
+    "updates": {
+      "title": "Updates",
+      "modalTitle": "Updates",
+      "check": "Check now",
+      "checking": "Checking...",
+      "download": "Download update",
+      "install": "Install and restart",
+      "currentVersion": "Current version:",
+      "upToDate": "You are already on the latest version!",
+      "newVersion": "New version available: v{{version}}",
+      "downloadPrompt": "Click 'Download update' to continue.",
+      "installPrompt": "Click 'Install and restart' to apply.",
+      "downloading": "Downloading update...",
+      "downloaded": "v{{version}} ready to install!",
+      "devMode": "Development mode",
+      "devModeHint": "Auto-update only works in the compiled executable.",
+      "error": "Error checking for updates"
+    },
+    "extensions": {
+      "title": "Extensions",
+      "modalTitle": "Extensions",
+      "description": "Multiple emulators can use the same extension. Library and settings are automatically saved in JSON.",
+      "emulators": {
+        "title": "Registered emulators",
+        "remove": "Remove selected emulator",
+        "name": "Emulator name",
+        "namePlaceholder": "Ex.: DuckStation",
+        "executable": "Executable",
+        "browse": "Browse...",
+        "extensions": "Supported extensions (comma separated)",
+        "extensionsPlaceholder": "iso, cue, chd, bin, img",
+        "add": "Add emulator",
+        "none": "No emulators registered."
+      },
+      "scanner": {
+        "title": "Game / program scanner",
+        "folder": "Folder to scan",
+        "chooseFolder": "Choose folder",
+        "scan": "Scan",
+        "searching": "Scanning...",
+        "added": "{{count}} new item(s) added.",
+        "libraryTitle": "Library (JSON)",
+        "programs": "Add Programs / Games .exe",
+        "programsDesc": "Scans a folder and adds all .exe found to the library.",
+        "programFolder": "Programs folder",
+        "scanExe": "Scan .exe",
+        "exeFolder": "Programs folder"
+      },
+      "remove": "Remove from library",
+      "empty": "No programs found."
+    }
+  },
+  "screenshots": {
+    "title": "Screenshots",
+    "shortcut": "Shortcut key: F10",
+    "description": "Press F10 to capture a screenshot. Images are automatically saved to the gallery.",
+    "empty": "No screenshots yet",
+    "captureFirst": "Press F10 to capture your first image",
+    "viewImage": "View image",
+    "delete": "Delete",
+    "noScreenshots": "No screenshots",
+    "startCapturing": "Start taking screenshots of your favorite games!",
+    "capture": "Press F11 to capture screen",
+    "saveLocation": "Screenshots are saved in the program folder.",
+    "saved": "Screenshot saved: {{filename}}",
+    "error": "Error capturing screenshot"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "empty": "No notifications",
+    "systemBeta": "System in release version"
+  },
+  "community": {
+    "title": "COMMUNITY",
+    "guidelinesBtn": "Posting Guidelines",
+    "guidelinesModal": {
+      "title": "Posting Guidelines",
+      "rules": [
+        "Do not post explicit or inappropriate content",
+        "Do not post prejudiced or attacking content",
+        "Be respectful to all members",
+        "Do not flood post comments",
+        "Do not post misleading or advertising content"
+      ],
+      "agree": "Understood"
+    },
+    "compose": {
+      "placeholder": "Share something with the community...",
+      "addImage": "Add image",
+      "publish": "Publish",
+      "empty": "No posts yet. Be the first!"
+    },
+    "post": {
+      "delete": "Delete",
+      "deleteConfirm": "Delete this post?",
+      "like": "{{count}}",
+      "rating": "Stars"
+    }
+  },
+  "guidelines": {
+    "title": "Community Guidelines",
+    "subtitle": "Read carefully. Using the platform implies agreement with these rules.",
+    "back": "Back",
+    "rules": [
+      {
+        "title": "1. Respect among users",
+        "text": "Be respectful to other users. Harassment, hate speech or toxic behavior are not allowed."
+      },
+      {
+        "title": "2. Appropriate content",
+        "text": "Do not share offensive, explicit or inappropriate content within the platform."
+      },
+      {
+        "title": "3. System modifications and use",
+        "text": "Do not try to exploit flaws, bugs or modify the program maliciously."
+      },
+      {
+        "title": "4. Privacy",
+        "text": "Do not collect, share or use data from other users without consent."
+      },
+      {
+        "title": "5. Launcher use",
+        "text": "The user is responsible for the files (games/emulators) added to the program."
+      },
+      {
+        "title": "6. Updates and changes",
+        "text": "The system may be updated at any time for improvements and fixes."
+      },
+      {
+        "title": "7. Penalties",
+        "text": "Failure to comply with the rules may result in restrictions on program use."
+      },
+      {
+        "title": "8. Respect and coexistence",
+        "text": "Treat everyone with respect. Harassment, insults or toxic behavior are not allowed within the platform."
+      },
+      {
+        "title": "9. Discrimination and prejudice",
+        "text": "No type of prejudice or discrimination is allowed, including (but not limited to) race, ethnicity, nationality, religion, gender, sexual orientation or disability."
+      },
+      {
+        "title": "10. Hate speech",
+        "text": "Content or attitudes that encourage hatred, violence or exclusion of any group will not be tolerated."
+      },
+      {
+        "title": "11. Safe environment",
+        "text": "Our goal is to maintain a safe and welcoming environment for all users."
+      }
+    ]
+  },
+  "platform": {
+    "ps2": "PlayStation 2",
+    "ps1": "PlayStation 1",
+    "pc": "PC",
+    "xbox": "Xbox",
+    "gamecube": "GameCube"
+  },
+  "genre": {
+    "action": "Action",
+    "adventure": "Adventure",
+    "fighting": "Fighting",
+    "martialArts": "Martial Arts",
+    "sports": "Sports",
+    "rpg": "RPG"
+  },
+  "rating": {
+    "+12": "+12",
+    "+14": "+14",
+    "+16": "+16",
+    "+18": "+18"
+  },
+  "intro": {
+    "skip": "Skip intro"
+  },
+  "toast": {
+    "recordingStarted": "Recording started (F2 to stop)",
+    "recordingSaved": "Recording saved: {{filename}}",
+    "recordingError": "Error starting recording: {{message}}",
+    "recordingDeleted": "Recording deleted",
+    "screenshotSaved": "Screenshot saved: {{filename}}",
+    "screenshotDeleted": "Screenshot deleted",
+    "settingsSaved": "Settings saved!",
+    "gameAdded": "{{title}} added",
+    "gameRemoved": "{{title}} removed",
+    "favoriteAdded": "Added to favorites",
+    "favoriteRemoved": "Removed from favorites",
+    "metadataApplied": "Metadata applied!",
+    "profileActivated": "Profile {{name}} activated",
+    "pluginImported": "Plugin {{name}} imported",
+    "apiKeyConfigured": "API Key {{name}} configured",
+    "apiKeyRemoved": "API key removed",
+    "updateAvailable": "New version v{{version}} available! Go to Tools > Updates.",
+    "updateDownloaded": "Update downloaded! Click to install.",
+    "dataReset": "Data reset",
+    "emulatorError": "Error opening: {{message}}",
+    "noEmulator": "No emulator registered for this file type ({{ext}}). Register an emulator in Tools > Extensions.",
+    "selectEmulator": "Which emulator to use for {{title}}? {{options}} Enter the number:",
+    "batchComplete": "Completed - {{found}} game(s) with metadata, {{skipped}} skipped, {{failed}} not found.",
+    "batchError": "Error: {{error}}",
+    "gamesRemoved": "Games removed",
+    "configSaved": "{{type}} settings saved!",
+    "patchApplied": "Patch applied!",
+    "cheatApplied": "Cheat applied!",
+    "controlProfileSaved": "Controller profile saved!",
+    "controlProfileApplied": "Controller profile applied!",
+    "friendRequestSent": "Friend request sent to: {{code}}",
+    "friendCodeCopied": "Friend code copied: {{code}}",
+    "bgRestored": "Background restored to default",
+    "resolutionChanged": "Resolution changed to {{value}}",
+    "introVideoSet": "Video intro set",
+    "descriptionUpdated": "Description updated",
+    "profileError": "Error: {{message}}"
+  },
+  "achievements": {
+    "title": "Achievements",
+    "liveData": "Live data from",
+    "configureHint": "Configure username and API Key in Settings.",
+    "loading": "Loading...",
+    "recentGames": "{{count}} recent games found.",
+    "error": "Error loading achievements.",
+    "unlock": "Achievement unlocked: {{name}}"
+  },
+  "library": {
+    "views": {
+      "grid": "Grid View",
+      "shelf": "Shelf View",
+      "list": "List View"
+    },
+    "filterBy": {
+      "name": "Search by name",
+      "namePlaceholder": "Game name...",
+      "category": "Category",
+      "platform": "Platform",
+      "favoritesOnly": "Favorites only",
+      "status": "Status"
+    },
+    "filter": "Filter",
+    "yourLibrary": "YOUR LIBRARY",
+    "filters": {
+      "all": "All",
+      "recent": "Recent",
+      "mostPlayed": "Most Played",
+      "multiplayer": "Multiplayer"
+    }
+  },
+  "language": {
+    "selector": "Language",
+    "pt-BR": "Portuguese (Brazil)",
+    "en-US": "English (US)",
+    "es-ES": "Spanish (Spain)"
+  },
+  "modals": {
+    "editProfile": {
+      "title": "Edit Profile",
+      "photoLabel": "Profile photo",
+      "photoHint": "Current image in use (change by choosing another photo in the explorer).",
+      "choosePhoto": "Choose photo…",
+      "nameLabel": "Name:",
+      "namePlaceholder": "Enter your name",
+      "pronounLabel": "Pronoun:",
+      "pronounSelect": "Select a pronoun",
+      "pronounHe": "He/Him",
+      "pronounShe": "She/Her",
+      "pronounThey": "They/Them",
+      "pronounAny": "Any",
+      "gamerTagLabel": "Gamer Tag:",
+      "gamerTagNone": "No game selected",
+      "saveButton": "Save Profile",
+      "cancelButton": "Cancel"
+    },
+    "editStatus": {
+      "title": "Edit Status",
+      "placeholder": "",
+      "charCounter": "/150",
+      "saveButton": "Save Status",
+      "cancelButton": "Cancel"
+    },
+    "devices": {
+      "title": "Devices",
+      "pcName": "PC - Windows",
+      "pcStatus": "Active now",
+      "mobileName": "Mobile - Android",
+      "mobileStatus": "Active 2 hours ago"
+    },
+    "friends": {
+      "title": "Friends",
+      "addFriendsLabel": "Add friends",
+      "friendCodePlaceholder": "",
+      "addButton": "Add",
+      "yourCodeLabel": "Your friend code:",
+      "copyButton": "Copy",
+      "tabOnline": "Online",
+      "tabAll": "All",
+      "tabRequests": "Requests",
+      "emptyMessage": "0 friends"
+    },
+    "control": {
+      "title": "Control Selection",
+      "playWithController": "Play with Controller",
+      "playWithKeyboard": "Play with Keyboard and Mouse"
+    },
+    "capture": {
+      "title": "🎥 Video Capture",
+      "keyHint": "Press the key",
+      "keyLabel": "F2",
+      "keyHintEnd": "to record clips",
+      "resolutionLabel": "Resolution:",
+      "bitrateLabel": "Bitrate:",
+      "audioLabel": "Audio:",
+      "captureAudioLabel": "Capture Audio",
+      "startRecording": "Start Recording",
+      "cancelButton": "Cancel",
+      "recordingStatus": "Recording...",
+      "recordingTime": "00:00"
+    },
+    "editorConfig": {
+      "title": "Config Editor",
+      "configLabel": "Game Settings:",
+      "configPlaceholder": "",
+      "saveButton": "Save Configuration",
+      "cancelButton": "Cancel"
+    },
+    "testeControle": {
+      "title": "Controller Test",
+      "description": "Connect a controller and press any button to see the reaction.",
+      "customizeButton": "Customize position",
+      "customizeHint": "Drag the indicators to reposition them.",
+      "noController": "No controller detected",
+      "controllerLabel": "Controller:"
+    },
+    "patches": {
+      "title": "Patches",
+      "manualLabel": "Apply patch manually:",
+      "manualPlaceholder": "",
+      "addButton": "Add Patch",
+      "automaticLabel": "Automatic patches for each game:",
+      "applyButton": "✓ Apply"
+    },
+    "screenshots": {
+      "title": "Screenshots",
+      "keyHint": "Press F11 to capture screen",
+      "saveHint": "Screenshots are saved in the program folder.",
+      "emptyMessage": "No screenshots yet. Press F11 to capture!"
+    },
+    "trapacas": {
+      "title": "Cheats",
+      "codeLabel": "Cheat code:",
+      "codePlaceholder": "",
+      "applyButton": "Apply Cheat",
+      "cancelButton": "Cancel"
+    },
+    "plugins": {
+      "title": "Plugins",
+      "importButton": "Import Plugin"
+    },
+    "hackingSpeed": {
+      "title": "Speed",
+      "speedLabel": "1.0x",
+      "confirmButton": "Confirm Speed",
+      "resetButton": "Reset Speed"
+    },
+    "atualizacoes": {
+      "title": "Updates",
+      "icon": "🔄",
+      "checkLabel": "Check for updates",
+      "currentVersion": "Current version:",
+      "versionLoading": "loading...",
+      "checkButton": "Check for Updates",
+      "downloadButton": "Download Update",
+      "installButton": "Install and Restart",
+      "closeButton": "Close"
+    },
+    "extensoes": {
+      "title": "Extensions",
+      "description": "Multiple emulators can use the same extension. Library and settings are automatically saved in JSON.",
+      "emulatorsLabel": "Registered emulators",
+      "removeButton": "Remove Selected Emulator",
+      "nameLabel": "Emulator name",
+      "namePlaceholder": "Ex.: DuckStation",
+      "exeLabel": "Executable",
+      "exePlaceholder": "Path to .exe",
+      "browseButton": "Browse Executable",
+      "extensionsLabel": "Supported extensions (comma separated)",
+      "extensionsPlaceholder": "iso, cue, chd, bin, img",
+      "addButton": "Add Emulator",
+      "scannerLabel": "Game / program scanner",
+      "scanFolderLabel": "Folder to scan",
+      "scanFolderPlaceholder": "Select a folder",
+      "chooseFolderButton": "Choose Folder",
+      "scanButton": "Scan Folder",
+      "libraryLabel": "Library (JSON)",
+      "exeScanLabel": "Add Programs / .exe Games",
+      "exeScanDescription": "Scans a folder and adds all .exe files found to the library.",
+      "exeFolderLabel": "Programs folder",
+      "exeFolderPlaceholder": "Select a folder",
+      "scanExeButton": "Scan Executables",
+      "addSingleExeLabel": "Add Individual Game / Program .exe",
+      "addSingleExeDescription": "Select a single executable file to add directly to your game library.",
+      "singleExeLabel": "Executable File",
+      "singleExePlaceholder": "Select an .exe file",
+      "chooseFileButton": "Choose File",
+      "addSingleExeButton": "Add to Library"
+    },
+    "gravacao": {
+      "title": "Recordings",
+      "emptyTitle": "No recordings yet",
+      "emptyHint": "Press",
+      "emptyKey": "F2",
+      "emptyHintEnd": "to record a clip"
+    },
+    "loja": {
+      "title": "Store",
+      "emptyTitle": "No games available in the store yet",
+      "emptyHint": "Come back later for news!"
+    },
+    "ativarCodigo": {
+      "title": "Activate Code",
+      "codeLabel": "What is the game code?",
+      "codePlaceholder": "",
+      "activateButton": "Activate Code",
+      "cancelButton": "Cancel"
+    },
+    "adicionarJogo": {
+      "title": "Add Game",
+      "titleLabel": "Game title:",
+      "titlePlaceholder": "Game name",
+      "ratingLabel": "Rating:",
+      "ratingSelect": "Select...",
+      "rating12": "+12",
+      "rating14": "+14",
+      "rating16": "+16",
+      "rating18": "+18",
+      "platformLabel": "Platform:",
+      "platformSelect": "Select...",
+      "platformPS2": "PlayStation 2",
+      "platformPS1": "PlayStation 1",
+      "platformXbox": "Xbox",
+      "platformGameCube": "GameCube",
+      "platformPC": "PC",
+      "genreLabel": "Genre:",
+      "genreSelect": "Select...",
+      "genreAction": "Action",
+      "genreAdventure": "Adventure",
+      "genreFighting": "Fighting",
+      "genreMartialArts": "Martial Arts",
+      "genreSports": "Sports",
+      "genreRPG": "RPG",
+      "developerLabel": "Developer:",
+      "developerPlaceholder": "Developer name",
+      "publisherLabel": "Publisher:",
+      "publisherPlaceholder": "Publisher name",
+      "releaseDateLabel": "Release date:",
+      "seriesLabel": "Series:",
+      "seriesPlaceholder": "Series name",
+      "statusLabel": "Completion status:",
+      "statusSelect": "Select...",
+      "statusPlayed": "Played",
+      "statusNotPlayed": "Not played yet",
+      "statusComplete": "Complete",
+      "statusPlaying": "Playing",
+      "ratingUserLabel": "User rating:",
+      "ratingUserPlaceholder": "0-10",
+      "categoryLabel": "Category:",
+      "categorySelect": "Select...",
+      "categoryPremium": "Premium",
+      "categoryFree": "Free",
+      "categoryDemo": "Demo",
+      "synopsisLabel": "Game synopsis:",
+      "synopsisPlaceholder": "Describe the game...",
+      "coverLabel": "Game cover:",
+      "coverFileButton": "File",
+      "coverOnlineButton": "Online",
+      "coverPreview": "Cover image",
+      "hideLabel": "Hide game",
+      "folderLabel": "Game folder:",
+      "folderPlaceholder": "Folder path",
+      "browseButton": "Browse",
+      "actionLabel": "Execution action:",
+      "actionSelect": "Select...",
+      "actionURL": "URL",
+      "actionEXE": ".EXE",
+      "actionEmulated": "Emulated",
+      "executableButton": "Executable",
+      "executablePlaceholder": "Executable path",
+      "metadataButton": "Download Metadata (IGDB)",
+      "metadataHint": "Automatically fills name, cover, description and genre",
+      "saveButton": "Save Game",
+      "cancelButton": "Cancel"
+    },
+    "metadataManager": {
+      "title": "Manage Metadata",
+      "searchPlaceholder": "Search game...",
+      "allCategories": "All categories",
+      "allTags": "All tags",
+      "updateSteamButton": "Update data",
+      "updating": "Updating...",
+      "noGamesFound": "No games found",
+      "categoryLabel": "Category",
+      "tagsLabel": "Tags",
+      "noTags": "None",
+      "editButton": "Edit",
+      "coverButton": "Cover",
+      "tagsButton": "Tags",
+      "statsText": "Showing {filtered} of {total} games • {withCovers} with cover • {categories} categories",
+      "loading": "Loading...",
+      "gameNameLabel": "Game name:",
+      "gameCategoryLabel": "Category:",
+      "chooseLocalFile": "Choose local file?\n\nOK = Local file\nCancel = Internet URL",
+      "coverUrlLabel": "Paste cover URL:",
+      "tagsInputLabel": "Tags (comma separated):",
+      "metadataUpdated": "Metadata updated!",
+      "coverUpdated": "Cover updated!",
+      "tagsUpdated": "Tags updated!",
+      "updateCompleted": "Update completed! {success} updated, {failed} no results",
+      "updateError": "Error updating data",
+      "refreshing": "Refreshing..."
+    },
+    "graficos": {
+      "title": "Graphics",
+      "tabScreen": "Screen",
+      "tabRendering": "Rendering",
+      "apiLabel": "Graphics API",
+      "apiDx11": "Directx11 (Default)",
+      "apiNull": "Null",
+      "adapterLabel": "Adapter",
+      "screenModeLabel": "Screen Mode / Resolution",
+      "screenModeFullscreen": "Full Screen",
+      "screenModeBorderless": "Borderless",
+      "screenModeWindowed": "Windowed",
+      "screenMode720": "1280x720 (default)",
+      "aspectRatioLabel": "Aspect Ratio",
+      "aspectRatio169": "Widescreen 16:9",
+      "aspectRatio43": "Standard 4:3",
+      "aspectRatioNative": "Native",
+      "bilinearLabel": "Bilinear Filtering",
+      "bilinearSmooth": "Smooth bilinear",
+      "bilinearSharp": "Sharp bilinear",
+      "forceWindscreen": "Force Widescreen",
+      "antiBlur": "Anti blur",
+      "internalResLabel": "Internal Resolution",
+      "internalResNative": "Console native",
+      "internalRes720": "2x - 720p",
+      "internalRes1080": "3x - 1080p",
+      "textureFilterLabel": "Texture Filtering",
+      "textureFilterBilinear": "Bilinear",
+      "textureFilterForced": "Forced bilinear",
+      "emulationLabel": "Emulation",
+      "speedLabel": "Speed",
+      "forceLabel": "Force",
+      "cycleRateLabel": "Cycle rate",
+      "cycleSkipLabel": "Cycle skip",
+      "cycleSkipDisabled": "Disabled",
+      "cycleSkipMin": "Minimum overclock",
+      "cycleSkipMod": "Moderate overclock",
+      "cycleSkipMax": "Maximum overclock",
+      "framesLabel": "Frames",
+      "skipFrames": "Skip frames",
+      "enableVsync": "Enable VSync",
+      "ignoreDuplicates": "Ignore duplicate frames",
+      "saveButton": "Save",
+      "closeButton": "Close"
+    },
+    "audio": {
+      "title": "Audio",
+      "driversLabel": "Drivers",
+      "driverLabel": "Audio driver",
+      "volumeLabel": "Volume",
+      "saveButton": "Save",
+      "closeButton": "Close"
+    },
+    "pastaJogos": {
+      "title": "Game Folder",
+      "selectLabel": "Select the game list",
+      "browseButton": "Browse in Explorer",
+      "emptyMessage": "No game selected.",
+      "saveButton": "Save Game Folder",
+      "closeButton": "Close"
+    },
+    "controle": {
+      "title": "Controller",
+      "portLabel": "Controller Port",
+      "port1": "Controller Port 1",
+      "port2": "Controller Port 2",
+      "portUSB1": "USB Port 1",
+      "portUSB2": "USB Port 2",
+      "deviceLabel": "Device",
+      "deviceJoystick": "Joystick",
+      "deviceKeyboard": "Keyboard",
+      "notConnected": "Not Connected",
+      "shortcuts": "Shortcut Keys",
+      "dpadUp": "D-pad Up",
+      "dpadDown": "D-pad Down",
+      "dpadLeft": "D-pad Left",
+      "dpadRight": "D-pad Right",
+      "buttonA": "Button A",
+      "buttonB": "Button B",
+      "buttonX": "Button X",
+      "buttonY": "Button Y",
+      "buttonL1": "L1",
+      "buttonR1": "R1",
+      "buttonL2": "L2",
+      "buttonR2": "R2",
+      "buttonStart": "Start",
+      "buttonSelect": "Select",
+      "enableMouse": "Enable mouse",
+      "inputXinput": "Input or XInput",
+      "profileLabel": "Profile",
+      "newProfileLabel": "New Profile",
+      "newProfilePlaceholder": "Profile name",
+      "newProfileButton": "New Profile",
+      "applyProfileButton": "Apply Profile",
+      "currentProfile": "No profile applied."
+    },
+    "biblioteca": {
+      "title": "Library",
+      "closeButton": "Close Library"
+    },
+    "conquistas": {
+      "title": "Achievements",
+      "description": "Live data from <a href=\"https://retroachievements.org\" target=\"_blank\" rel=\"noopener noreferrer\">retroachievements.org</a>. Configure <strong>username</strong> and <strong>Web API Key</strong> in <strong>Settings</strong>.",
+      "updateButton": "Update Achievements",
+      "closeButton": "Close"
+    },
+    "cartoesMemoria": {
+      "title": "Memory Cards",
+      "memoryCardsLabel": "Memory Cards",
+      "selectedCardLabel": "Selected card",
+      "createButton": "Create New Card",
+      "importButton": "Import Card"
+    },
+    "online": {
+      "title": "Online",
+      "lanLabel": "LAN",
+      "networkCodeLabel": "Network code",
+      "networkCodePlaceholder": "Enter the code",
+      "onlineLabel": "Online",
+      "emptyRooms": "No rooms available at the moment.",
+      "saveButton": "Save Online",
+      "closeButton": "Close"
+    },
+    "atalhos": {
+      "title": "Shortcuts",
+      "pause": "Pause",
+      "play": "Play",
+      "saveState": "Save state",
+      "turbo": "Enable turbo mode",
+      "fpsLimit": "Enable/Disable FPS limit",
+      "screenshot": "Save screenshot",
+      "achievements": "Open achievements list",
+      "saveButton": "Save Shortcuts",
+      "closeButton": "Close"
+    },
+    "bios": {
+      "title": "BIOS",
+      "selectLabel": "Select BIOS",
+      "usaLabel": "USA BIOS",
+      "usaPlaceholder": "",
+      "euLabel": "European BIOS",
+      "euPlaceholder": "",
+      "japLabel": "Japanese BIOS",
+      "japPlaceholder": "",
+      "browseButton": "Browse",
+      "saveButton": "Save BIOS",
+      "closeButton": "Close"
+    },
+    "metadataPreview": {
+      "title": "Metadata found",
+      "loading": "Searching for metadata...",
+      "chooseLabel": "Multiple games found. Choose the correct one:",
+      "titleLabel": "Title",
+      "genreLabel": "Genre",
+      "releaseLabel": "Release",
+      "descriptionLabel": "Description",
+      "cancelButton": "Cancel",
+      "applyButton": "Apply Metadata",
+      "notFoundTitle": "Metadata not found",
+      "notFoundMessage": "Try editing the game name and search again.",
+      "closeButton": "Close"
+    },
+    "notifBox": {
+      "title": "Notifications",
+      "betaWarning": "⚠️ System in release version",
+      "versionLabel": "Version:",
+      "versionLoading": "loading..."
+    },
+    "profileSwitcher": {
+      "title": "Profiles",
+      "manageButton": "Manage Profiles",
+      "closeButton": "Close"
+    }
+  }
+}

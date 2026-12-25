@@ -8,7 +8,15 @@ function api() { return window.sagileExtensions || window.api || null; }
 
 function gameIdFromItem(item) {
   if (!item) return null;
-  return item.gameId || item.id || btoa(item.path).replace(/[^a-zA-Z0-9]/g, '').slice(0, 32);
+  if (item.gameId || item.id) return item.gameId || item.id;
+  if (typeof item.path !== 'string') return null;
+  let encoded;
+  try {
+    encoded = btoa(item.path);
+  } catch (_) {
+    encoded = btoa(Array.from(new TextEncoder().encode(item.path), byte => String.fromCharCode(byte)).join(''));
+  }
+  return encoded.replace(/[^a-zA-Z0-9]/g, '').slice(0, 32);
 }
 
 function formatPlaytime(seconds) {
@@ -217,12 +225,17 @@ async function playIntroAndLaunch(item, compatibles, launchFn) {
   overlay.appendChild(skipBtn);
   document.body.appendChild(overlay);
 
+  let finished = false;
   const finish = async () => {
+    if (finished) return;
+    finished = true;
+    video.pause();
     overlay.remove();
     await launchFn();
   };
 
   video.onended = finish;
+  video.onerror = finish;
   skipBtn.onclick = finish;
 }
 

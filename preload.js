@@ -11,6 +11,7 @@ const extIpc = {
   selectExecutable: () => ipcRenderer.invoke("ext:select-executable"),
   scanFolder: (folderPath) => ipcRenderer.invoke("ext:scan-folder", folderPath),
   scanFolderShallow: (folderPath) => ipcRenderer.invoke("ext:scan-folder-shallow", folderPath),
+  findExecutables: (folderPath) => ipcRenderer.invoke("ext:find-executables", folderPath),
   getLibrary: () => ipcRenderer.invoke("ext:get-library"),
   launchItem: (item) => ipcRenderer.invoke("ext:launch-item", item),
   resolveRaCovers: (payload) => ipcRenderer.invoke("ra:resolve-covers", payload),
@@ -19,9 +20,11 @@ const extIpc = {
   downloadAllPs2Covers: () => ipcRenderer.invoke("lib:download-all-ps2-covers"),
   downloadPs2CoverForPath: (itemPath) => ipcRenderer.invoke("lib:download-ps2-cover-for-path", itemPath),
   patchLibraryItem: (payload) => ipcRenderer.invoke("lib:patch-library-item", payload),
+  removeLibraryItem: (payload) => ipcRenderer.invoke("lib:remove-item", payload),
   renameLibraryFile: (payload) => ipcRenderer.invoke("lib:rename-library-file", payload),
   showItemInFolder: (itemPath) => ipcRenderer.invoke("lib:show-in-folder", itemPath),
   pickImageFile: () => ipcRenderer.invoke("lib:pick-image-file"),
+  downloadCoverFromUrl: (payload) => ipcRenderer.invoke("lib:download-cover-from-url", payload),
   applyCustomCover: (payload) => ipcRenderer.invoke("lib:apply-custom-cover", payload),
   // Covers
   downloadCovers: (payload) => ipcRenderer.invoke("covers:download", payload),
@@ -47,43 +50,11 @@ const extIpc = {
     ipcRenderer.on("game:session-ended", fn);
     return () => ipcRenderer.removeListener("game:session-ended", fn);
   },
-};
-
-contextBridge.exposeInMainWorld("sagileExtensions", {
-  getEmulators: extIpc.loadEmulators,
-  saveEmulators: extIpc.saveEmulators,
-  selectFolder: extIpc.selectFolder,
-  selectExecutable: extIpc.selectExecutable,
-  scanFolder: extIpc.scanFolder,
-  scanFolderShallow: extIpc.scanFolderShallow,
-  getLibrary: extIpc.getLibrary,
-  launchItem: extIpc.launchItem,
-  resolveRaCovers: extIpc.resolveRaCovers,
-  getRaRecentAchievements: extIpc.getRaRecentAchievements,
-  toFileUrl: extIpc.toFileUrl,
-  downloadAllPs2Covers: extIpc.downloadAllPs2Covers,
-  downloadPs2CoverForPath: extIpc.downloadPs2CoverForPath,
-  patchLibraryItem: extIpc.patchLibraryItem,
-  renameLibraryFile: extIpc.renameLibraryFile,
-  showItemInFolder: extIpc.showItemInFolder,
-  pickImageFile: extIpc.pickImageFile,
-  applyCustomCover: extIpc.applyCustomCover,
-  getGameData: extIpc.getGameData,
-  setGameData: extIpc.setGameData,
-  resetGameData: extIpc.resetGameData,
-  isDevMode: extIpc.isDevMode,
-  getAppVersion: extIpc.getAppVersion,
-  pickVideo: extIpc.pickVideo,
-  pickPlugin: extIpc.pickPlugin,
-  onGameSessionEnded: extIpc.onGameSessionEnded,
-  downloadCovers: extIpc.downloadCovers,
-  getCoverPlatforms: extIpc.getCoverPlatforms,
-  countCoversByPlatform: extIpc.countCoversByPlatform,
-  onCoversProgress: extIpc.onCoversProgress,
-  checkForUpdates: extIpc.checkForUpdates,
-  downloadUpdate: extIpc.downloadUpdate,
-  installUpdate: extIpc.installUpdate,
-  onUpdaterStatus: extIpc.onUpdaterStatus,
+  onLibraryUpdated: (cb) => {
+    const fn = () => cb();
+    ipcRenderer.on("library:updated", fn);
+    return () => ipcRenderer.removeListener("library:updated", fn);
+  },
   // Updater
   checkForUpdates: () => ipcRenderer.invoke("updater:check"),
   downloadUpdate: () => ipcRenderer.invoke("updater:download"),
@@ -93,7 +64,182 @@ contextBridge.exposeInMainWorld("sagileExtensions", {
     ipcRenderer.on("updater:status", fn);
     return () => ipcRenderer.removeListener("updater:status", fn);
   },
+  // Metadata
+  searchMetadata: (name) => ipcRenderer.invoke("metadata:search", name),
+  fetchMetadataDetails: (item) => ipcRenderer.invoke("metadata:details", item),
+  batchDownloadMetadata: (payload) => ipcRenderer.invoke("metadata:batch-download", payload),
+  onMetadataBatchProgress: (cb) => {
+    const fn = (_e, data) => cb(data);
+    ipcRenderer.on("metadata:batch-progress", fn);
+    return () => ipcRenderer.removeListener("metadata:batch-progress", fn);
+  },
+  validateApiKey: (payload) => ipcRenderer.invoke("metadata:validate-key", payload),
+  saveApiKeys: (keys) => ipcRenderer.invoke("metadata:save-keys", keys),
+  getMetadataKeysStatus: () => ipcRenderer.invoke("metadata:get-keys-status"),
+  getMetadataKeys: () => ipcRenderer.invoke("metadata:get-keys-status"),
+  // Screenshots
+  captureScreenshot: () => ipcRenderer.invoke("screenshot:capture"),
+  listScreenshots: () => ipcRenderer.invoke("screenshot:list"),
+  deleteScreenshot: (filePath) => ipcRenderer.invoke("screenshot:delete", filePath),
+  // Window
+  setResolution: (res) => ipcRenderer.invoke("window:set-resolution", res),
+  // Recording
+  saveRecording: (payload) => ipcRenderer.invoke("recording:save", payload),
+  listRecordings: () => ipcRenderer.invoke("recording:list"),
+  deleteRecording: (filePath) => ipcRenderer.invoke("recording:delete", filePath),
+  // Steam
+  importSteamGames: () => ipcRenderer.invoke("steam:import"),
+  detectSteam: () => ipcRenderer.invoke("steam:detect"),
+  // Game Stats
+  addGame: (gameData) => ipcRenderer.invoke("gamestats:add-game", gameData),
+  addTag: (gameId, tag) => ipcRenderer.invoke("gamestats:add-tag", { gameId, tag }),
+  removeTag: (gameId, tag) => ipcRenderer.invoke("gamestats:remove-tag", { gameId, tag }),
+  getRecentGames: () => ipcRenderer.invoke("gamestats:get-recent"),
+  getMostPlayedGames: () => ipcRenderer.invoke("gamestats:get-most-played"),
+  getMultiplayerGames: () => ipcRenderer.invoke("gamestats:get-multiplayer"),
+  getGameStats: () => ipcRenderer.invoke("gamestats:get-stats"),
+  getAllGameStats: () => ipcRenderer.invoke("gamestats:get-all"),
+  // Metadata Manager
+  getMetadata: (gamePath) => ipcRenderer.invoke("metadata-manager:get", gamePath),
+  getAllMetadata: () => ipcRenderer.invoke("metadata-manager:get-all"),
+  setMetadata: (gamePath, metadata) => ipcRenderer.invoke("metadata-manager:set", { gamePath, metadata }),
+  setCustomCover: (gamePath, source) => ipcRenderer.invoke("metadata-manager:set-custom-cover", { gamePath, source }),
+  updateGameName: (gamePath, newName) => ipcRenderer.invoke("metadata-manager:update-name", { gamePath, newName }),
+  updateGameCategory: (gamePath, category) => ipcRenderer.invoke("metadata-manager:update-category", { gamePath, category }),
+  addMetadataTag: (gamePath, tag) => ipcRenderer.invoke("metadata-manager:add-tag", { gamePath, tag }),
+  removeMetadataTag: (gamePath, tag) => ipcRenderer.invoke("metadata-manager:remove-tag", { gamePath, tag }),
+  importSteamMetadata: (gamePath, appid, gameName) => ipcRenderer.invoke("metadata-manager:import-steam", { gamePath, appid, gameName }),
+  getAllCategories: () => ipcRenderer.invoke("metadata-manager:get-categories"),
+  getAllTags: () => ipcRenderer.invoke("metadata-manager:get-tags"),
+};
+
+contextBridge.exposeInMainWorld("sagileExtensions", {
+checkSupabaseConnection: () => ipcRenderer.invoke("social:check-supabase"),
+socialState: session => ipcRenderer.invoke("social:state", session),
+socialRequest: (session, code) => ipcRenderer.invoke("social:request", session, code),
+socialRespond: (session, id, accept) => ipcRenderer.invoke("social:respond", session, id, accept),
+socialMessages: (session, id) => ipcRenderer.invoke("social:messages", session, id),
+socialSend: (session, id, body) => ipcRenderer.invoke("social:send", session, id, body),
+  getEmulators: extIpc.loadEmulators,
+  saveEmulators: extIpc.saveEmulators,
+  selectFolder: extIpc.selectFolder,
+  selectExecutable: extIpc.selectExecutable,
+  scanFolder: extIpc.scanFolder,
+  scanFolderShallow: extIpc.scanFolderShallow,
+  findExecutables: extIpc.findExecutables,
+  getLibrary: extIpc.getLibrary,
+  launchItem: extIpc.launchItem,
+  resolveRaCovers: extIpc.resolveRaCovers,
+  getRaRecentAchievements: extIpc.getRaRecentAchievements,
+  toFileUrl: extIpc.toFileUrl,
+  downloadAllPs2Covers: extIpc.downloadAllPs2Covers,
+  downloadPs2CoverForPath: extIpc.downloadPs2CoverForPath,
+  patchLibraryItem: extIpc.patchLibraryItem,
+  removeLibraryItem: extIpc.removeLibraryItem,
+  renameLibraryFile: extIpc.renameLibraryFile,
+  showItemInFolder: extIpc.showItemInFolder,
+  pickImageFile: extIpc.pickImageFile,
+  downloadCoverFromUrl: extIpc.downloadCoverFromUrl,
+  applyCustomCover: extIpc.applyCustomCover,
+  getGameData: extIpc.getGameData,
+  setGameData: extIpc.setGameData,
+  resetGameData: extIpc.resetGameData,
+  isDevMode: extIpc.isDevMode,
+  getAppVersion: extIpc.getAppVersion,
+  pickVideo: extIpc.pickVideo,
+  pickPlugin: extIpc.pickPlugin,
+  onGameSessionEnded: extIpc.onGameSessionEnded,
+  onLibraryUpdated: extIpc.onLibraryUpdated,
+  downloadCovers: extIpc.downloadCovers,
+  getCoverPlatforms: extIpc.getCoverPlatforms,
+  countCoversByPlatform: extIpc.countCoversByPlatform,
+  onCoversProgress: extIpc.onCoversProgress,
+  checkForUpdates: extIpc.checkForUpdates,
+  downloadUpdate: extIpc.downloadUpdate,
+  installUpdate: extIpc.installUpdate,
+  onUpdaterStatus: extIpc.onUpdaterStatus,
+  searchMetadata: extIpc.searchMetadata,
+  fetchMetadataDetails: extIpc.fetchMetadataDetails,
+  batchDownloadMetadata: extIpc.batchDownloadMetadata,
+  onMetadataBatchProgress: extIpc.onMetadataBatchProgress,
+  validateApiKey: extIpc.validateApiKey,
+  saveApiKeys: extIpc.saveApiKeys,
+  getMetadataKeysStatus: extIpc.getMetadataKeysStatus,
+  getMetadataKeys: extIpc.getMetadataKeys,
+  captureScreenshot: extIpc.captureScreenshot,
+  listScreenshots: extIpc.listScreenshots,
+  deleteScreenshot: extIpc.deleteScreenshot,
+  setResolution: extIpc.setResolution,
+  saveRecording: extIpc.saveRecording,
+  listRecordings: extIpc.listRecordings,
+  deleteRecording: extIpc.deleteRecording,
+  // Steam
+  importSteamGames: extIpc.importSteamGames,
+  detectSteam: extIpc.detectSteam,
+  // Game Stats
+  addGame: extIpc.addGame,
+  addTag: extIpc.addTag,
+  removeTag: extIpc.removeTag,
+  getRecentGames: extIpc.getRecentGames,
+  getMostPlayedGames: extIpc.getMostPlayedGames,
+  getMultiplayerGames: extIpc.getMultiplayerGames,
+  getGameStats: extIpc.getGameStats,
+  getAllGameStats: extIpc.getAllGameStats,
+  // Metadata Manager
+  getMetadata: extIpc.getMetadata,
+  getAllMetadata: extIpc.getAllMetadata,
+  setMetadata: extIpc.setMetadata,
+  setCustomCover: extIpc.setCustomCover,
+  updateGameName: extIpc.updateGameName,
+  updateGameCategory: extIpc.updateGameCategory,
+  addMetadataTag: extIpc.addMetadataTag,
+  removeMetadataTag: extIpc.removeMetadataTag,
+  importSteamMetadata: extIpc.importSteamMetadata,
+  getAllCategories: extIpc.getAllCategories,
+  getAllTags: extIpc.getAllTags,
+
+  // SteamGridDB
+  invoke: (command, ...args) => ipcRenderer.invoke(command, ...args),
+  steamgriddbSearch: (gameName) => ipcRenderer.invoke("steamgriddb:search", gameName),
+  
+  // Profiles
+  listProfiles: () => ipcRenderer.invoke("profile:list"),
+  createProfile: (opts) => ipcRenderer.invoke("profile:create", opts),
+  setActiveProfile: (id) => ipcRenderer.invoke("profile:set-active", id),
+  getActiveProfile: () => ipcRenderer.invoke("profile:get-active"),
+  renameProfile: (profileId, newName) => ipcRenderer.invoke("profile:rename", { profileId, newName }),
+  updateProfileAvatar: (profileId, avatar) => ipcRenderer.invoke("profile:update-avatar", { profileId, avatar }),
+  deleteProfile: (id) => ipcRenderer.invoke("profile:delete", id),
+  onProfileChanged: (cb) => {
+    const fn = (_e, data) => cb(data);
+    ipcRenderer.on("profile:changed", fn);
+    return () => ipcRenderer.removeListener("profile:changed", fn);
+  },
+  // Discord RPC
+  discordGameStart: (payload) => ipcRenderer.send("discord:game-start", payload),
+  discordGameStop: () => ipcRenderer.send("discord:game-stop"),
+
+  // Supabase Auth
+  authSignUp: (email, password, nickname) => ipcRenderer.invoke("auth:sign-up", { email, password, nickname }),
+  authSignIn: (email, password) => ipcRenderer.invoke("auth:sign-in", { email, password }),
+  authSignOut: (encryptedSession) => ipcRenderer.invoke("auth:sign-out", encryptedSession),
+  authGetSession: (accessToken) => ipcRenderer.invoke("auth:get-session", accessToken),
+  authCheckStatus: (encryptedSession) => ipcRenderer.invoke("auth:check-status", encryptedSession),
+  authRestoreSession: (encryptedSession) => ipcRenderer.invoke("auth:restore-session", encryptedSession),
+  communityList: encryptedSession => ipcRenderer.invoke("community:list", encryptedSession),
+  communityCreate: (encryptedSession, post) => ipcRenderer.invoke("community:create", encryptedSession, post),
+  communityDelete: (encryptedSession, id) => ipcRenderer.invoke("community:delete", encryptedSession, id),
+
+  // 🔴 Remover jogo DEFINITIVAMENTE editando o JSON diretamente
+  removeGameDirectly: (gamePath) => ipcRenderer.invoke("game:remove-directly", gamePath),
+  
+  // ✅ BOTÕES DE LIMPEZA
+  clearScannedLibrary: () => ipcRenderer.invoke("library:clear-scanned"),
+  removeAllGames: () => ipcRenderer.invoke("library:remove-all"),
+
 });
+
+openPcsx2: (isoPath) => ipcRenderer.invoke("open-pcsx2", isoPath),
 
 contextBridge.exposeInMainWorld("api", extIpc);
 

@@ -17,6 +17,7 @@ function defaultState() {
     library: { items: [] },
     rendererStorage: {},
     gameData: {},
+    gameStats: {},
   };
 }
 
@@ -56,6 +57,10 @@ function normalizeState(parsed) {
   s.gameData =
     parsed.gameData && typeof parsed.gameData === "object" && !Array.isArray(parsed.gameData)
       ? { ...parsed.gameData }
+      : {};
+  s.gameStats =
+    parsed.gameStats && typeof parsed.gameStats === "object" && !Array.isArray(parsed.gameStats)
+      ? { ...parsed.gameStats }
       : {};
   return s;
 }

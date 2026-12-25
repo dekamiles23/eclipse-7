@@ -29,22 +29,49 @@
         /* Grade */
         .fs-games-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-            gap: 16px;
-            padding: 10px 28px 28px;
+            grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+            gap: 35px 25px;
+            padding: 30px 32px 50px;
             overflow-y: auto;
             max-height: calc(100vh - 200px);
         }
         .fs-game-tile {
-            position: relative; border-radius: 10px; overflow: hidden;
-            background: rgba(26,31,58,0.8); border: 2px solid transparent;
-            cursor: pointer; transition: all 0.2s; aspect-ratio: 2/3;
-            display: flex; flex-direction: column;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            border-radius: 12px;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            transition: all 0.25s cubic-bezier(0.2, 0, 0.2, 1);
         }
         .fs-game-tile:hover, .fs-game-tile.focused {
+            transform: scale(1.04) translateY(-3px);
+            z-index: 10;
+        }
+        .fs-game-tile-cover {
+            position: relative;
+            border-radius: 12px;
+            overflow: hidden;
+            background: rgba(26,31,58,0.8);
+            border: 2px solid transparent;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            height: 0;
+            padding-bottom: 150%;
+            transition: all 0.25s cubic-bezier(0.2, 0, 0.2, 1);
+        }
+        @supports (aspect-ratio: 2/3) {
+            .fs-game-tile-cover {
+                height: auto;
+                padding-bottom: 0;
+                aspect-ratio: 2/3;
+            }
+        }
+        .fs-game-tile:hover .fs-game-tile-cover,
+        .fs-game-tile.focused .fs-game-tile-cover {
             border-color: var(--neon-blue);
-            box-shadow: 0 0 20px rgba(0,212,255,0.4);
-            transform: scale(1.04);
+            box-shadow: 0 0 24px rgba(0,212,255,0.4),
+                        0 8px 32px rgba(0,0,0,0.3);
         }
         .fs-game-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
         .fs-game-tile-fallback {
@@ -53,10 +80,16 @@
             background: linear-gradient(160deg,#1a2040,#0a0e27);
         }
         .fs-game-tile-name {
-            position: absolute; bottom: 0; left: 0; right: 0;
-            background: linear-gradient(transparent, rgba(0,0,0,0.85));
-            padding: 20px 8px 8px; font-size: 11px; font-weight: 600;
-            color: #fff; text-align: center; line-height: 1.3;
+            font-size: 12px;
+            font-weight: 600;
+            color: #fff;
+            text-align: center;
+            line-height: 1.4;
+            padding: 0 5px;
+            min-height: 34px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
         }
         .fs-game-tile-play {
             position: absolute; top: 6px; right: 6px;
@@ -113,6 +146,15 @@
         .fs-detail-ext { font-size: 11px; color: var(--neon-blue); }
         .fs-detail-body { padding: 14px 16px; flex: 1; }
         .fs-detail-desc { font-size: 13px; color: var(--text-secondary); line-height: 1.6; margin-bottom: 14px; }
+        .fs-detail-meta-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+        .fs-detail-tag {
+            background: rgba(0,212,255,0.1); border: 1px solid rgba(0,212,255,0.25);
+            border-radius: 20px; padding: 3px 10px; font-size: 11px; color: var(--neon-blue, #00d4ff);
+        }
+        .fs-detail-info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+        .fs-detail-info-item { background: rgba(0,212,255,0.05); border-radius: 6px; padding: 7px 10px; }
+        .fs-detail-info-label { font-size: 10px; color: rgba(255,255,255,0.4); text-transform: uppercase; letter-spacing: 0.7px; margin-bottom: 2px; }
+        .fs-detail-info-value { font-size: 13px; font-weight: 600; color: #fff; }
         .fs-detail-actions { display: flex; gap: 10px; margin-top: auto; padding: 14px 16px; border-top: 1px solid rgba(0,212,255,0.15); }
         .fs-detail-play-btn {
             flex: 1; background: linear-gradient(135deg,var(--neon-blue),var(--neon-purple));
@@ -125,6 +167,141 @@
             font-size: 13px; cursor: pointer;
         }
         .fs-detail-close-btn:hover { background: rgba(255,0,110,0.15); color: var(--neon-pink); border-color: var(--neon-pink); }
+
+        /* ===== PRATELEIRA PS4/PS5 ===== */
+
+        /* Fundo dinâmico com blur da capa focada */
+        .shelf-bg-blur {
+            position: fixed; inset: 0; z-index: 0;
+            background-size: cover; background-position: center;
+            filter: blur(40px) brightness(0.35) saturate(1.4);
+            transition: background-image 0.5s ease;
+            pointer-events: none;
+        }
+
+        /* Wrapper geral da prateleira */
+        .fs-games-shelf {
+            position: relative; z-index: 1;
+            display: flex; flex-direction: column;
+            height: calc(100vh - 160px);
+            overflow: hidden;
+        }
+
+        /* Área de destaque do jogo focado (topo) */
+        .shelf-hero {
+            flex: 1; display: flex; align-items: flex-end;
+            padding: 0 60px 28px;
+            gap: 28px;
+            min-height: 0;
+        }
+        .shelf-hero-cover {
+            width: 130px; height: 185px; border-radius: 12px;
+            object-fit: cover; flex-shrink: 0;
+            box-shadow: 0 8px 40px rgba(0,0,0,0.7);
+            border: 2px solid rgba(0,212,255,0.5);
+            background: linear-gradient(160deg,#1a2040,#0a0e27);
+            transition: opacity 0.3s;
+        }
+        .shelf-hero-cover-fallback {
+            width: 130px; height: 185px; border-radius: 12px; flex-shrink: 0;
+            background: linear-gradient(160deg,#1a2040,#0a0e27);
+            border: 2px solid rgba(0,212,255,0.3);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 3rem; font-weight: 700; color: rgba(0,212,255,0.4);
+        }
+        .shelf-hero-info {
+            display: flex; flex-direction: column; gap: 8px;
+            padding-bottom: 8px; flex: 1;
+        }
+        .shelf-hero-title {
+            font-size: 28px; font-weight: 800; color: #fff;
+            text-shadow: 0 2px 16px rgba(0,0,0,0.8);
+            line-height: 1.2;
+        }
+        .shelf-hero-ext {
+            font-size: 12px; color: var(--neon-blue);
+            background: rgba(0,212,255,0.12); border-radius: 8px;
+            padding: 3px 10px; width: fit-content;
+        }
+        .shelf-hero-play {
+            margin-top: 8px; width: fit-content;
+            background: linear-gradient(135deg,var(--neon-blue),var(--neon-purple));
+            border: none; border-radius: 10px; padding: 11px 28px;
+            color: #fff; font-size: 14px; font-weight: 700; cursor: pointer;
+            box-shadow: 0 4px 20px rgba(0,212,255,0.35);
+            transition: transform 0.15s, box-shadow 0.15s;
+        }
+        .shelf-hero-play:hover { transform: scale(1.05); box-shadow: 0 6px 28px rgba(0,212,255,0.55); }
+
+        /* Trilho horizontal de capas */
+        .shelf-rail-wrap {
+            flex-shrink: 0;
+            padding: 0 60px 28px;
+            position: relative;
+        }
+        .shelf-rail {
+            display: flex; gap: 14px;
+            overflow-x: auto; overflow-y: visible;
+            scroll-behavior: smooth;
+            padding: 16px 4px 20px;
+            scrollbar-width: none;
+        }
+        .shelf-rail::-webkit-scrollbar { display: none; }
+
+        /* Cada capa no trilho */
+        .shelf-card {
+            flex-shrink: 0;
+            width: 100px; height: 142px;
+            border-radius: 10px; overflow: hidden;
+            cursor: pointer;
+            position: relative;
+            background: linear-gradient(160deg,#1a2040,#0a0e27);
+            border: 2px solid transparent;
+            transition: transform 0.25s cubic-bezier(0.34,1.56,0.64,1),
+                        border-color 0.2s, box-shadow 0.25s;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+        }
+        .shelf-card img {
+            width: 100%; height: 100%; object-fit: cover; display: block;
+            transition: opacity 0.3s;
+        }
+        .shelf-card-fallback {
+            width: 100%; height: 100%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 2rem; font-weight: 700; color: rgba(0,212,255,0.4);
+        }
+        .shelf-card-label {
+            position: absolute; bottom: 0; left: 0; right: 0;
+            background: linear-gradient(transparent, rgba(0,0,0,0.9));
+            padding: 18px 6px 6px;
+            font-size: 10px; font-weight: 600; color: #fff;
+            text-align: center; line-height: 1.3;
+            opacity: 0; transition: opacity 0.2s;
+        }
+        .shelf-card:hover .shelf-card-label { opacity: 1; }
+
+        /* Estado focado — cresce e brilha */
+        .shelf-card.focused {
+            transform: scale(1.18) translateY(-6px);
+            border-color: var(--neon-blue);
+            box-shadow: 0 0 0 2px var(--neon-blue),
+                        0 12px 40px rgba(0,212,255,0.5);
+            z-index: 2;
+        }
+        .shelf-card.focused .shelf-card-label { opacity: 1; }
+
+        /* Setas de navegação lateral */
+        .shelf-arrow {
+            position: absolute; top: 50%; transform: translateY(-50%);
+            width: 36px; height: 36px; border-radius: 50%;
+            background: rgba(0,212,255,0.15); border: 1px solid rgba(0,212,255,0.35);
+            color: var(--neon-blue); font-size: 18px;
+            cursor: pointer; display: flex; align-items: center; justify-content: center;
+            transition: background 0.2s; z-index: 3;
+        }
+        .shelf-arrow:hover { background: rgba(0,212,255,0.3); }
+        .shelf-arrow-left  { left: 16px; }
+        .shelf-arrow-right { right: 16px; }
 
         /* Empty state */
         .fs-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 300px; color: var(--text-secondary); gap: 12px; }
@@ -171,32 +348,33 @@
             </div>
             <div class="nav-center">
                 <div class="nav-tabs">
-                    <button class="nav-tab active"><i class="lucide lucide-gamepad2"></i><span>Biblioteca</span></button>
-                    <button class="nav-tab" onclick="window.location.href='loja.html';"><i class="lucide lucide-shopping-cart"></i><span>Loja</span></button>
-                    <button class="nav-tab" onclick="window.location.href='comunidade.html';"><i class="lucide lucide-users"></i><span>Comunidade</span></button>
-                    <button class="nav-tab" onclick="window.location.href='configuracoes.html';"><i class="lucide lucide-settings"></i><span>Configurações</span></button>
+                    <button class="nav-tab active"><i class="lucide lucide-gamepad2"></i><span data-i18n="nav.library">Biblioteca</span></button>
+                    <button class="nav-tab" onclick="window.location.href='loja.html';"><i class="lucide lucide-shopping-cart"></i><span data-i18n="nav.store">Loja</span></button>
+                    <button class="nav-tab" onclick="window.location.href='comunidade.html';"><i class="lucide lucide-users"></i><span data-i18n="nav.community">Comunidade</span></button>
+                    <button class="nav-tab" onclick="window.location.href='configuracoes.html';"><i class="lucide lucide-settings"></i><span data-i18n="nav.settings">Configurações</span></button>
                 </div>
             </div>
             <div class="nav-right">
                 <div class="user-profile">
                     <div class="user-avatar-container" onclick="toggleProfileDropdown()">
-                        <img src="https://mir-s3-cdn-cf.behance.net/projects/404/88290a147473651.Y3JvcCwyOTAwLDIyNjgsMCwzMzc.jpg" alt="User Avatar" class="user-avatar">
+                        <img src="" alt="User Avatar" class="user-avatar" id="navUserAvatar" style="display:none;">
+                        <div class="user-avatar-fallback" id="navUserAvatarFallback">🎮</div>
                         <div class="profile-dropdown" id="profileDropdown">
-                            <a href="#" class="dropdown-item" onclick="editProfile(event)"><i class="lucide lucide-edit"></i> Editar Perfil</a>
-                            <a href="#" class="dropdown-item" onclick="editStatus(event)"><i class="lucide lucide-smile"></i> Editar Status</a>
-                            <a href="#" class="dropdown-item" onclick="manageDevices(event)"><i class="lucide lucide-smartphone"></i> Dispositivos</a>
+                            <a href="#" class="dropdown-item" onclick="editProfile(event)" data-i18n="modals.editProfile.title"><i class="lucide lucide-edit"></i> Editar Perfil</a>
+                            <a href="#" class="dropdown-item" onclick="editStatus(event)" data-i18n="modals.editStatus.title"><i class="lucide lucide-smile"></i> Editar Status</a>
+                            <a href="#" class="dropdown-item" onclick="manageDevices(event)" data-i18n="modals.devices.title"><i class="lucide lucide-smartphone"></i> Dispositivos</a>
                             <div class="separator"></div>
                             <a href="#" class="dropdown-item toggle-item" onclick="toggleDiscordPresence(event)"><i class="lucide lucide-radio"></i> Discord Rich Presence: <span class="toggle-state">ON</span></a>
                         </div>
                     </div>
                     <div class="user-info">
-                        <div class="username">RODRIGO</div>
+                        <div class="username" id="navUsername">User</div>
                         <div class="user-status">Online</div>
                     </div>
                     <button class="back-btn" onclick="goBackToIndex()"><i class="lucide lucide-arrow-left"></i></button>
                 </div>
                 <button class="exit-btn" onclick="goBackToIndex()">
-                    <i class="lucide lucide-log-out"></i><span>Sair</span>
+                    <i class="lucide lucide-log-out"></i><span data-i18n="nav.exit">Sair</span>
                 </button>
             </div>
         </nav>
@@ -204,10 +382,11 @@
         <main class="console-main" style="overflow-y:auto;">
             <!-- Biblioteca Header -->
             <div class="fs-library-header">
-                <h2 class="fs-library-title">SUA BIBLIOTECA</h2>
+                <h2 class="fs-library-title" data-i18n="library.yourLibrary">SUA BIBLIOTECA</h2>
                 <div class="fs-view-btns">
-                    <button class="fs-view-btn active" id="btnViewGrid" title="Modo Grade" onclick="setFsView('grid')">⊞</button>
-                    <button class="fs-view-btn" id="btnViewList" title="Modo Lista" onclick="setFsView('list')">☰</button>
+                    <button class="fs-view-btn active" id="btnViewGrid" title="Modo Grade" data-i18n-title="library.views.grid" onclick="setFsView('grid')">⊞</button>
+                    <button class="fs-view-btn" id="btnViewShelf" title="Modo Prateleira" data-i18n-title="library.views.shelf" onclick="setFsView('shelf')">▤</button>
+                    <button class="fs-view-btn" id="btnViewList" title="Modo Lista" data-i18n-title="library.views.list" onclick="setFsView('list')">☰</button>
                     <span class="filter-dropdown-wrap">
                         <button class="filter-icon-btn" id="fsFilterBtn" title="Filtrar" onclick="toggleFilterPanel('fsFilterPanel',this)">⚙</button>
                         <div class="filter-dropdown-panel" id="fsFilterPanel">
@@ -232,6 +411,15 @@
                                 <input type="checkbox" id="fsFilterFavOnly" onchange="applyFsFilter()">
                                 Apenas favoritos
                             </label>
+                            <label style="margin-top:10px;">Status</label>
+                            <select id="fsFilterStatus" onchange="applyFsFilter()">
+                                <option value="">Todos</option>
+                                <option value="jogando">Jogando</option>
+                                <option value="completo">Zerado</option>
+                                <option value="100pct">100%</option>
+                                <option value="dropado">Dropado</option>
+                                <option value="nao-iniciado">Não iniciado</option>
+                            </select>
                         </div>
                     </span>
                 </div>
@@ -239,6 +427,23 @@
 
             <!-- Grade -->
             <div class="fs-games-grid" id="fsGamesGrid"></div>
+            <!-- Prateleira PS4/PS5 -->
+            <div class="fs-games-shelf" id="fsGamesShelf" style="display:none;">
+                <div class="shelf-hero" id="shelfHero">
+                    <div class="shelf-hero-cover-fallback" id="shelfHeroCoverFallback">🎮</div>
+                    <img class="shelf-hero-cover" id="shelfHeroCover" src="" alt="" style="display:none;">
+                    <div class="shelf-hero-info">
+                        <div class="shelf-hero-title" id="shelfHeroTitle">—</div>
+                        <div class="shelf-hero-ext" id="shelfHeroExt"></div>
+                        <button class="shelf-hero-play" id="shelfHeroPlay" data-i18n="game.play">▶ Jogar</button>
+                    </div>
+                </div>
+                <div class="shelf-rail-wrap">
+                    <button class="shelf-arrow shelf-arrow-left" id="shelfArrowLeft" onclick="shelfScroll(-1)">&#8249;</button>
+                    <div class="shelf-rail" id="shelfRail"></div>
+                    <button class="shelf-arrow shelf-arrow-right" id="shelfArrowRight" onclick="shelfScroll(1)">&#8250;</button>
+                </div>
+            </div>
             <!-- Lista -->
             <div class="fs-games-list" id="fsGamesList" style="display:none;"></div>
         </main>
@@ -255,25 +460,107 @@
             </div>
         </div>
         <div class="fs-detail-body">
+            <div id="fsDetailMetaRow" class="fs-detail-meta-row"></div>
+            <div id="fsDetailInfoGrid" class="fs-detail-info-grid"></div>
             <p class="fs-detail-desc" id="fsDetailDesc">Carregando informações...</p>
         </div>
         <div class="fs-detail-actions">
-            <button class="fs-detail-play-btn" id="fsDetailPlayBtn">▶ Jogar</button>
-            <button class="fs-detail-close-btn" onclick="closeFsDetail()">✕ Fechar</button>
+            <button class="fs-detail-play-btn" id="fsDetailPlayBtn" data-i18n="game.play">▶ Jogar</button>
+            <button class="fs-detail-close-btn" onclick="closeFsDetail()" data-i18n="game.closeDetails">✕ Fechar</button>
         </div>
     </div>
 
     <!-- Controller HUD -->
     <div class="controller-hud" id="controllerHud"></div>
 
+    <!-- Modal Editar Perfil -->
+    <div id="editProfileModal" class="modal-overlay">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h2><i class="lucide lucide-edit"></i> <span data-i18n="modals.editProfile.title">Editar Perfil</span></h2>
+                <span class="modal-close" onclick="closeEditProfileModal()">✕</span>
+            </div>
+            <div class="modal-body">
+                <div class="form-group edit-profile-avatar-block">
+                    <label data-i18n="modals.editProfile.photoLabel">Foto do perfil</label>
+                    <p class="edit-profile-avatar-hint" data-i18n="modals.editProfile.photoHint">Imagem em uso hoje (altere escolhendo outra foto no explorador).</p>
+                    <div class="edit-profile-avatar-row">
+                        <img id="editProfileAvatarPreview" class="edit-profile-avatar-preview" src="" alt="Sua foto de perfil" width="120" height="120">
+                        <div class="edit-profile-avatar-actions">
+                            <input type="file" id="editProfileAvatarInput" accept="image/*" hidden>
+                            <button type="button" class="btn-save" id="editProfileAvatarBtn" data-i18n="modals.editProfile.choosePhoto">Escolher foto…</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label data-i18n="modals.editProfile.nameLabel">Nome:</label>
+                    <input type="text" id="profileName" placeholder="Digite seu nome" value="User">
+                </div>
+                <div class="modal-actions">
+                    <button class="btn-save" onclick="saveProfile()"><i class="lucide lucide-save"></i> <span data-i18n="modals.editProfile.saveButton">Salvar Perfil</span></button>
+                    <button class="btn-cancel" onclick="closeEditProfileModal()" data-i18n="modals.editProfile.cancelButton">Cancelar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Editar Status -->
+    <div id="editStatusModal" class="modal-overlay">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h2><i class="lucide lucide-smile"></i> <span data-i18n="modals.editStatus.title">Editar Status</span></h2>
+                <span class="modal-close" onclick="closeEditStatusModal()">✕</span>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <textarea id="statusText" placeholder="" maxlength="150"></textarea>
+                    <div class="char-counter"><span id="charCount">0</span>/150</div>
+                </div>
+                <div class="modal-actions">
+                    <button class="btn-save" onclick="saveStatus()"><i class="lucide lucide-save"></i> <span data-i18n="modals.editStatus.saveButton">Salvar Status</span></button>
+                    <button class="btn-cancel" onclick="closeEditStatusModal()" data-i18n="modals.editStatus.cancelButton">Cancelar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Dispositivos -->
+    <div id="devicesModal" class="modal-overlay">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h2><i class="lucide lucide-smartphone"></i> <span data-i18n="modals.devices.title">Dispositivos</span></h2>
+                <span class="modal-close" onclick="closeDevicesModal()">✕</span>
+            </div>
+            <div class="modal-body">
+                <div class="devices-list">
+                    <div class="device-item">
+                        <div class="device-icon">💻</div>
+                        <div class="device-info">
+                            <div class="device-name" data-i18n="modals.devices.pcName">PC - Windows</div>
+                            <div class="device-status" data-i18n="modals.devices.pcStatus">Ativo agora</div>
+                        </div>
+                    </div>
+                    <div class="device-item">
+                        <div class="device-icon">📱</div>
+                        <div class="device-info">
+                            <div class="device-name" data-i18n="modals.devices.mobileName">Celular - Android</div>
+                            <div class="device-status" data-i18n="modals.devices.mobileStatus">Ativo 2 horas atrás</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Context Menu -->
     <div class="fs-ctx-menu" id="fsCtxMenu">
-        <button class="fs-ctx-item" onclick="fsCtxAction('cover')"><span>🖼</span> Alterar Capa</button>
-        <button class="fs-ctx-item" onclick="fsCtxAction('icon')"><span>🎮</span> Alterar Ícone</button>
-        <button class="fs-ctx-item" onclick="fsCtxAction('banner')"><span>🏞</span> Alterar Banner</button>
-        <button class="fs-ctx-item" onclick="fsCtxAction('desc')"><span>📝</span> Alterar Descrição</button>
-        <button class="fs-ctx-item" onclick="fsCtxAction('intro')"><span>🎥</span> Intro de vídeo</button>
-        <button class="fs-ctx-item" onclick="fsCtxAction('favorite')"><span id="fsCtxFavIcon">♥</span> <span id="fsCtxFavLabel">Favoritar jogo</span></button>
+        <button class="fs-ctx-item" onclick="fsCtxAction('cover')"><span>🖼</span> <span data-i18n="game.context.editCover">Alterar Capa</span></button>
+        <button class="fs-ctx-item" onclick="fsCtxAction('icon')"><span>🎮</span> <span data-i18n="game.context.changeIcon">Alterar Ícone</span></button>
+        <button class="fs-ctx-item" onclick="fsCtxAction('banner')"><span>🏞</span> <span data-i18n="game.context.changeBanner">Alterar Banner</span></button>
+        <button class="fs-ctx-item" onclick="fsCtxAction('desc')"><span>📝</span> <span data-i18n="game.context.changeDescription">Alterar Descrição</span></button>
+        <button class="fs-ctx-item" onclick="fsCtxAction('intro')"><span>🎥</span> <span data-i18n="game.context.introVideo">Intro de vídeo</span></button>
+        <button class="fs-ctx-item" onclick="fsCtxAction('favorite')"><span id="fsCtxFavIcon">♥</span> <span id="fsCtxFavLabel" data-i18n="game.context.favorite">Favoritar jogo</span></button>
+        <button class="fs-ctx-item" onclick="fsCtxAction('remove')" style="color:var(--neon-pink);"><span>🗑</span> <span data-i18n="game.context.removeLibrary">Remover da biblioteca</span></button>
     </div>
 
     <!-- Inputs ocultos para seleção de imagem -->
@@ -281,9 +568,14 @@
     <input type="file" id="fsFileInputIcon"   accept="image/*" hidden>
     <input type="file" id="fsFileInputBanner" accept="image/*" hidden>
 
+    <script src="i18n/i18n.js"></script>
+    <script src="i18n-switcher.js"></script>
+    <script src="profile-sync.js"></script>
     <script src="script.js"></script>
     <script src="transition.js"></script>
     <script src="gameData.js"></script>
+    <script src="sessionNotification.js"></script>
+    <script src="theme.js"></script>
     <script>
         // Aplicar tema salvo
         (function(){
@@ -325,7 +617,7 @@
                 fsAllItems = fsAllItems.map(it => {
                     const gid = window.GameData.gameIdFromItem(it);
                     const entry = gd[gid] || {};
-                    return { ...it, gameId: gid, favorite: !!entry.favorite };
+                    return { ...it, gameId: gid, favorite: !!entry.favorite, _gameDataStatus: entry.status || 'nao-iniciado' };
                 });
             }
             fsItems = [...fsAllItems];
@@ -334,16 +626,21 @@
 
         // ===== FILTRO =====
         async function applyFsFilter() {
-            const name = (document.getElementById('fsFilterName')?.value || '').toLowerCase();
-            const cat  = document.getElementById('fsFilterCat')?.value || '';
-            const plat = document.getElementById('fsFilterPlat')?.value || '';
+            const name    = (document.getElementById('fsFilterName')?.value || '').toLowerCase();
+            const cat     = document.getElementById('fsFilterCat')?.value || '';
+            const plat    = document.getElementById('fsFilterPlat')?.value || '';
             const favOnly = document.getElementById('fsFilterFavOnly')?.checked || false;
+            const status  = document.getElementById('fsFilterStatus')?.value || '';
             fsItems = fsAllItems.filter(it => {
                 const title = (it.title || it.displayName || it.path.split(/[\\\/]/).pop()).toLowerCase();
                 if (name && !title.includes(name)) return false;
                 if (cat && it.category !== cat) return false;
                 if (plat && it.platform !== plat) return false;
                 if (favOnly && !it.favorite) return false;
+                if (status) {
+                    const gs = (it._gameDataStatus || 'nao-iniciado');
+                    if (gs !== status) return false;
+                }
                 return true;
             });
             fsFocusIdx = 0;
@@ -370,8 +667,10 @@
                 tile.className = 'fs-game-tile';
                 tile.dataset.idx = i;
                 tile.innerHTML = `
-                    <div class="fs-game-tile-fallback" id="fsFallback${i}">${title[0].toUpperCase()}</div>
-                    <button class="fs-game-tile-play" onclick="event.stopPropagation();fsLaunch(${i})">▶</button>
+                    <div class="fs-game-tile-cover">
+                        <div class="fs-game-tile-fallback" id="fsFallback${i}">${title[0].toUpperCase()}</div>
+                        <button class="fs-game-tile-play" onclick="event.stopPropagation();fsLaunch(${i})">▶</button>
+                    </div>
                     <div class="fs-game-tile-name">${title}</div>
                 `;
                 tile.onclick = () => openFsDetail(i);
@@ -437,30 +736,149 @@
         // ===== MODO DE VISUALIZAÇÃO =====
         function setFsView(mode) {
             fsViewMode = mode;
-            document.getElementById('fsGamesGrid').style.display = mode === 'grid' ? 'grid' : 'none';
-            document.getElementById('fsGamesList').style.display = mode === 'list' ? 'flex' : 'none';
-            document.getElementById('btnViewGrid').classList.toggle('active', mode === 'grid');
-            document.getElementById('btnViewList').classList.toggle('active', mode === 'list');
+            document.getElementById('fsGamesGrid').style.display   = mode === 'grid'  ? 'grid' : 'none';
+            document.getElementById('fsGamesShelf').style.display  = mode === 'shelf' ? 'flex' : 'none';
+            document.getElementById('fsGamesList').style.display   = mode === 'list'  ? 'flex' : 'none';
+            document.getElementById('btnViewGrid').classList.toggle('active',  mode === 'grid');
+            document.getElementById('btnViewShelf').classList.toggle('active', mode === 'shelf');
+            document.getElementById('btnViewList').classList.toggle('active',  mode === 'list');
+            if (shelfBgEl) shelfBgEl.style.display = mode === 'shelf' ? 'block' : 'none';
+            if (mode === 'shelf') renderFsShelf();
+        }
+
+        // ===== PRATELEIRA PS4/PS5 =====
+        let shelfBgEl = null;
+
+        function getOrCreateShelfBg() {
+            if (!shelfBgEl) {
+                shelfBgEl = document.createElement('div');
+                shelfBgEl.className = 'shelf-bg-blur';
+                document.body.appendChild(shelfBgEl);
+            }
+            return shelfBgEl;
+        }
+
+        async function renderFsShelf() {
+            const rail = document.getElementById('shelfRail');
+            rail.innerHTML = '';
+            if (!fsItems.length) {
+                rail.innerHTML = '<div class="fs-empty"><span>🎮</span><p>Nenhum jogo na biblioteca</p></div>';
+                return;
+            }
+            // Cria os cards
+            for (let i = 0; i < fsItems.length; i++) {
+                const it = fsItems[i];
+                const title = it.title || it.displayName || it.path.split(/[\\\/]/).pop();
+                const card = document.createElement('div');
+                card.className = 'shelf-card';
+                card.dataset.idx = i;
+                card.innerHTML = `
+                    <div class="shelf-card-fallback" id="shelfCardFb${i}">${title[0].toUpperCase()}</div>
+                    <div class="shelf-card-label">${title}</div>
+                `;
+                card.onclick = () => { shelfFocus(i); };
+                card.ondblclick = () => fsLaunch(i);
+                card.addEventListener('contextmenu', e => { e.preventDefault(); openFsCtxMenu(e, i); });
+                rail.appendChild(card);
+                // Carrega capa
+                const applyImg = (url) => {
+                    const fb = document.getElementById(`shelfCardFb${i}`);
+                    if (!fb) return;
+                    const img = document.createElement('img');
+                    img.src = url; img.alt = title;
+                    img.onerror = () => img.remove();
+                    fb.parentNode.insertBefore(img, fb);
+                    fb.style.display = 'none';
+                    // Guarda url no dataset para o hero
+                    card.dataset.cover = url;
+                    if (fsFocusIdx === i) shelfUpdateHero(i, url);
+                };
+                if (it.localCoverPath && window.sagileExtensions) {
+                    window.sagileExtensions.toFileUrl(it.localCoverPath).then(fr => { if (fr.ok) applyImg(fr.url); });
+                } else {
+                    fetchGameCover(title).then(url => { if (url) applyImg(url); });
+                }
+            }
+            shelfFocus(fsFocusIdx < fsItems.length ? fsFocusIdx : 0, false);
+        }
+
+        function shelfFocus(idx, scroll = true) {
+            fsFocusIdx = idx;
+            const rail = document.getElementById('shelfRail');
+            if (!rail) return;
+            rail.querySelectorAll('.shelf-card').forEach((c, i) => c.classList.toggle('focused', i === idx));
+            const card = rail.querySelector(`.shelf-card[data-idx="${idx}"]`);
+            if (card && scroll) card.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+            shelfUpdateHero(idx, card?.dataset.cover || null);
+        }
+
+        function shelfUpdateHero(idx, coverUrl) {
+            const it = fsItems[idx];
+            if (!it) return;
+            const title = it.title || it.displayName || it.path.split(/[\\\/]/).pop();
+            const ext   = (it.extension || '').toUpperCase();
+            document.getElementById('shelfHeroTitle').textContent = title;
+            document.getElementById('shelfHeroExt').textContent   = ext;
+            document.getElementById('shelfHeroPlay').onclick = () => fsLaunch(idx);
+            const heroImg = document.getElementById('shelfHeroCover');
+            const heroFb  = document.getElementById('shelfHeroCoverFallback');
+            if (coverUrl) {
+                heroImg.src = coverUrl;
+                heroImg.style.display = 'block';
+                heroFb.style.display  = 'none';
+            } else {
+                heroImg.style.display = 'none';
+                heroFb.style.display  = 'flex';
+                heroFb.textContent    = title[0].toUpperCase();
+            }
+            // Fundo blur dinâmico
+            const bg = getOrCreateShelfBg();
+            bg.style.display = fsViewMode === 'shelf' ? 'block' : 'none';
+            if (coverUrl) bg.style.backgroundImage = `url('${coverUrl}')`;
+        }
+
+        function shelfScroll(dir) {
+            const newIdx = Math.max(0, Math.min(fsItems.length - 1, fsFocusIdx + dir));
+            shelfFocus(newIdx);
         }
 
         // ===== FOCO / NAVEGAÇÃO POR SETAS =====
         function updateFsFocus() {
-            const container = fsViewMode === 'grid' ? document.getElementById('fsGamesGrid') : document.getElementById('fsGamesList');
+            if (fsViewMode === 'shelf') { shelfFocus(fsFocusIdx); return; }
+            const selectors = { grid: '#fsGamesGrid', list: '#fsGamesList' };
+            const container = document.querySelector(selectors[fsViewMode]);
+            if (!container) return;
             container.querySelectorAll('.fs-game-tile,.fs-game-row').forEach((el, i) => {
                 el.classList.toggle('focused', i === fsFocusIdx);
             });
         }
 
-        document.addEventListener('keydown', e => {
-            if (!fsItems.length) return;
-            const cols = Math.floor(document.getElementById('fsGamesGrid').offsetWidth / 156) || 1;
-            if (e.key === 'ArrowRight' && fsViewMode === 'grid') { fsFocusIdx = Math.min(fsFocusIdx + 1, fsItems.length - 1); updateFsFocus(); e.preventDefault(); }
-            else if (e.key === 'ArrowLeft' && fsViewMode === 'grid') { fsFocusIdx = Math.max(fsFocusIdx - 1, 0); updateFsFocus(); e.preventDefault(); }
-            else if (e.key === 'ArrowDown') { fsFocusIdx = Math.min(fsFocusIdx + (fsViewMode === 'grid' ? cols : 1), fsItems.length - 1); updateFsFocus(); e.preventDefault(); }
-            else if (e.key === 'ArrowUp') { fsFocusIdx = Math.max(fsFocusIdx - (fsViewMode === 'grid' ? cols : 1), 0); updateFsFocus(); e.preventDefault(); }
-            else if (e.key === 'Enter') { openFsDetail(fsFocusIdx); e.preventDefault(); }
-            else if (e.key === 'Escape') { closeFsDetail(); }
-        });
+document.addEventListener('keydown', e => {
+    if (!fsItems.length) return;
+    
+    // ✅ SUPORTE A CONTROLE FÍSICO (Gamepad API mapeado para teclas)
+    // Os botões direcionais do controle enviam estas mesmas teclas
+    const cols = Math.floor(document.getElementById('fsGamesGrid').offsetWidth / 156) || 1;
+    
+    if (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'SELECT') {
+        return; // Não intercepta quando usuário está digitando
+    }
+
+    if (fsViewMode === 'shelf') {
+        if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { shelfScroll(1);  e.preventDefault(); }
+        else if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A')  { shelfScroll(-1); e.preventDefault(); }
+        else if (e.key === 'Enter' || e.key === ' ') { fsLaunch(fsFocusIdx); e.preventDefault(); }
+        else if (e.key === 'Escape' || e.key === 'b' || e.key === 'B') { closeFsDetail(); }
+        return;
+    }
+    
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { fsFocusIdx = Math.min(fsFocusIdx + 1, fsItems.length - 1); updateFsFocus(); e.preventDefault(); }
+    else if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { fsFocusIdx = Math.max(fsFocusIdx - 1, 0); updateFsFocus(); e.preventDefault(); }
+    else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') { fsFocusIdx = Math.min(fsFocusIdx + (fsViewMode === 'grid' ? cols : 1), fsItems.length - 1); updateFsFocus(); e.preventDefault(); }
+    else if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W')   { fsFocusIdx = Math.max(fsFocusIdx - (fsViewMode === 'grid' ? cols : 1), 0); updateFsFocus(); e.preventDefault(); }
+    else if (e.key === 'Enter' || e.key === ' ') { openFsDetail(fsFocusIdx); e.preventDefault(); }
+    else if (e.key === 'Escape' || e.key === 'b' || e.key === 'B') { closeFsDetail(); }
+});
 
         // ===== CARD DE DETALHES =====
         async function openFsDetail(idx) {
@@ -474,7 +892,7 @@
 
             document.getElementById('fsDetailTitle').textContent = title;
             document.getElementById('fsDetailExt').textContent = ext;
-            document.getElementById('fsDetailDesc').textContent = 'Carregando informações...';
+            document.getElementById('fsDetailDesc').textContent = 'Carregando...';
 
             // Capa
             const coverEl = document.getElementById('fsDetailCover');
@@ -487,19 +905,86 @@
                 if (url) coverEl.src = url;
             }
 
-            // Banner
+        // Banner e descrição: prioridade para metadados salvos
             const bannerWrap = document.getElementById('fsDetailBannerWrap');
-            const bannerUrl = await fetchGameBanner(title);
-            if (bannerUrl) {
-                bannerWrap.innerHTML = `<img class="fs-detail-banner" src="${bannerUrl}" alt="" onerror="this.parentNode.innerHTML='<div class=fs-detail-banner-fallback>🎮</div>'">`;
+            const descEl = document.getElementById('fsDetailDesc');
+            const metaRowEl = document.getElementById('fsDetailMetaRow');
+            const infoGridEl = document.getElementById('fsDetailInfoGrid');
+            let metaBanner = null;
+            let metaDesc = null;
+
+            // Limpa campos anteriores
+            if (metaRowEl) metaRowEl.innerHTML = '';
+            if (infoGridEl) infoGridEl.innerHTML = '';
+
+            // 1. Tenta metadados salvos via gameData
+            if (window.sagileExtensions && window.GameData) {
+                const gid = it.gameId || window.GameData.gameIdFromItem(it);
+                const gdR = await window.sagileExtensions.getGameData().catch(() => ({ ok: false, data: {} }));
+                const entry = (gdR.ok && gdR.data) ? gdR.data[gid] : null;
+                if (entry?.description) metaDesc = entry.description;
+
+                // Tags / gênero
+                if (metaRowEl && entry?.genre) {
+                    entry.genre.split(',').map(g => g.trim()).filter(Boolean).forEach(tag => {
+                        const span = document.createElement('span');
+                        span.className = 'fs-detail-tag';
+                        span.textContent = tag;
+                        metaRowEl.appendChild(span);
+                    });
+                }
+
+                // Grid de informações
+                if (infoGridEl) {
+                    const playtime = window.GameData.formatPlaytime(entry?.playtime || 0);
+                    const year = entry?.releaseDate ? entry.releaseDate.substring(0, 4) : null;
+                    const dev = entry?.developer || null;
+                    const status = entry?.status || 'nao-iniciado';
+                    const STATUS_LABELS = { 'nao-iniciado':'Não iniciado','jogando':'Jogando','completo':'Zerado','100pct':'100%','dropado':'Dropado' };
+
+                    const infos = [
+                        { label: 'Tempo jogado', value: playtime },
+                        { label: 'Status', value: STATUS_LABELS[status] || status },
+                        ...(year ? [{ label: 'Ano', value: year }] : []),
+                        ...(dev  ? [{ label: 'Desenvolvedor', value: dev }] : []),
+                    ];
+                    infos.forEach(({ label, value }) => {
+                        infoGridEl.innerHTML += `<div class="fs-detail-info-item"><div class="fs-detail-info-label">${label}</div><div class="fs-detail-info-value">${value}</div></div>`;
+                    });
+                }
+            }
+
+            // 2. Banner: usa localCoverPath (imagem baixada pelos metadados) como banner
+            if (it.localCoverPath && window.sagileExtensions) {
+                const fr = await window.sagileExtensions.toFileUrl(it.localCoverPath).catch(() => ({ ok: false }));
+                if (fr.ok) metaBanner = fr.url;
+            }
+
+            // 3. Fallback banner: localStorage (banner customizado manualmente)
+            if (!metaBanner) {
+                const key = 'fsBanner_' + btoa(it.path).replace(/=/g, '');
+                const saved = localStorage.getItem(key);
+                if (saved) metaBanner = saved;
+            }
+
+            // Aplica banner
+            if (metaBanner) {
+                bannerWrap.innerHTML = `<img class="fs-detail-banner" src="${metaBanner}" alt="" onerror="this.parentNode.innerHTML='<div class=fs-detail-banner-fallback>&#127918;</div>'">`;
             } else {
                 bannerWrap.innerHTML = '<div class="fs-detail-banner-fallback">🎮</div>';
             }
 
-            // Descrição via RAWG
-            fetchGameInfo(title).then(info => {
-                document.getElementById('fsDetailDesc').textContent = info || 'Sem descrição disponível.';
-            });
+            // Aplica descrição: metadado > customDesc > fallback online
+            if (it._customDesc) {
+                descEl.textContent = it._customDesc;
+            } else if (metaDesc) {
+                descEl.textContent = metaDesc;
+            } else {
+                fetchGameInfo(title).then(info => {
+                    if (fsDetailItem?.path === it.path)
+                        descEl.textContent = info || 'Sem descrição disponível.';
+                });
+            }
 
             // Botão jogar
             document.getElementById('fsDetailPlayBtn').onclick = () => fsLaunch(idx);
@@ -512,38 +997,234 @@
             fsDetailItem = null;
         }
 
+        // ==================================================
+        // 🎮 SUPORTE A CONTROLES FÍSICOS - GAMEPAD API
+        // ==================================================
+        // Implementação compatível com PlayStation, Xbox e controles Standard
+        // Usa mapping oficial "standard" da W3C Gamepad API
+        // ==================================================
+        
+        const GamepadController = {
+            connected: false,
+            gamepadIndex: null,
+            lastButtonState: [],
+            axisDeadzone: 0.25,
+            axisCooldown: 150,
+            lastAxisTime: 0,
+            
+            init() {
+                // Eventos de conexão/desconexão do controle
+                window.addEventListener('gamepadconnected', (e) => this.onConnect(e));
+                window.addEventListener('gamepaddisconnected', (e) => this.onDisconnect(e));
+                
+                // Inicia loop de atualização em 60fps
+                this.updateLoop();
+                
+                console.log('✅ Gamepad API inicializado. Conecte seu controle PlayStation/Xbox.');
+            },
+            
+            onConnect(e) {
+                const gamepad = e.gamepad;
+                
+                // Apenas aceita controles com mapeamento STANDARD (compatível com PS e Xbox)
+                if (gamepad.mapping !== 'standard') {
+                    console.log(`⚠ Controle "${gamepad.id}" conectado mas não usa mapping standard.`);
+                    return;
+                }
+                
+                this.connected = true;
+                this.gamepadIndex = gamepad.index;
+                this.lastButtonState = new Array(gamepad.buttons.length).fill(false);
+                
+                console.log(`🎮 Controle conectado: ${gamepad.id}`);
+                console.log(`   Mapping: ${gamepad.mapping} | Botões: ${gamepad.buttons.length} | Eixos: ${gamepad.axes.length}`);
+            },
+            
+            onDisconnect(e) {
+                if (e.gamepad.index === this.gamepadIndex) {
+                    this.connected = false;
+                    this.gamepadIndex = null;
+                    console.log('🎮 Controle desconectado.');
+                }
+            },
+            
+            updateLoop() {
+                if (this.connected && this.gamepadIndex !== null) {
+                    const gamepad = navigator.getGamepads()[this.gamepadIndex];
+                    
+                    if (gamepad) {
+                        this.processButtons(gamepad);
+                        this.processAxes(gamepad);
+                    }
+                }
+                
+                // Loop contínuo sincronizado com framerate do monitor
+                requestAnimationFrame(() => this.updateLoop());
+            },
+            
+            processButtons(gamepad) {
+                // Mapeamento STANDARD oficial W3C:
+                // 0: A / Cruz (Xbox / PS)
+                // 1: B / Círculo
+                // 2: X / Quadrado
+                // 3: Y / Triângulo
+                // 4: L1 / L1
+                // 5: R1 / R1
+                // 8: Select / Share
+                // 9: Start / Options
+                // 12: D-Pad Cima
+                // 13: D-Pad Baixo
+                // 14: D-Pad Esquerda
+                // 15: D-Pad Direita
+                
+                gamepad.buttons.forEach((button, idx) => {
+                    const pressed = button.pressed;
+                    const wasPressed = this.lastButtonState[idx];
+                    
+                    // Apenas executa na transição PRESSIONADO (não mantém)
+                    if (pressed && !wasPressed) {
+                        this.onButtonPress(idx);
+                    }
+                    
+                    this.lastButtonState[idx] = pressed;
+                });
+            },
+            
+            onButtonPress(btnId) {
+                // Ignora inputs se usuário estiver digitando em campos
+                if (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'SELECT') return;
+                
+                switch(btnId) {
+                    // ✅ Botão A / CRUZ: Confirmar / Abrir detalhes
+                    case 0:
+                        openFsDetail(fsFocusIdx);
+                        break;
+                    
+                    // ❌ Botão B / CÍRCULO: Voltar / Fechar
+                    case 1:
+                        closeFsDetail();
+                        break;
+                    
+                    // ▶ Botão START / OPTIONS: Iniciar jogo diretamente
+                    case 9:
+                        fsLaunch(fsFocusIdx);
+                        break;
+                    
+                    // ⬆ D-Pad Cima
+                    case 12:
+                        this.navigate('up');
+                        break;
+                    
+                    // ⬇ D-Pad Baixo
+                    case 13:
+                        this.navigate('down');
+                        break;
+                    
+                    // ⬅ D-Pad Esquerda
+                    case 14:
+                        this.navigate('left');
+                        break;
+                    
+                    // ➡ D-Pad Direita
+                    case 15:
+                        this.navigate('right');
+                        break;
+                    
+                    // 🖼 Botão Y / TRIÂNGULO: Ativar/desativar modo fullscreen
+                    case 3:
+                        this.toggleFullscreen();
+                        break;
+                }
+            },
+            
+            processAxes(gamepad) {
+                const now = Date.now();
+                if (now - this.lastAxisTime < this.axisCooldown) return;
+                
+                // Eixo 0: Analógico esquerdo Horizontal (-1 esquerda, +1 direita)
+                // Eixo 1: Analógico esquerdo Vertical (-1 cima, +1 baixo)
+                
+                const axisX = gamepad.axes[0];
+                const axisY = gamepad.axes[1];
+                
+                // Apenas processa se ultrapassar zona morta
+                if (Math.abs(axisX) > this.axisDeadzone) {
+                    this.navigate(axisX > 0 ? 'right' : 'left');
+                    this.lastAxisTime = now;
+                }
+                else if (Math.abs(axisY) > this.axisDeadzone) {
+                    this.navigate(axisY > 0 ? 'down' : 'up');
+                    this.lastAxisTime = now;
+                }
+            },
+            
+            navigate(direction) {
+                if (!fsItems.length) return;
+                
+                const cols = Math.floor(document.getElementById('fsGamesGrid').offsetWidth / 156) || 1;
+                
+                if (fsViewMode === 'shelf') {
+                    if (direction === 'right') shelfScroll(1);
+                    if (direction === 'left') shelfScroll(-1);
+                    return;
+                }
+                
+                switch(direction) {
+                    case 'right': fsFocusIdx = Math.min(fsFocusIdx + 1, fsItems.length - 1); break;
+                    case 'left':  fsFocusIdx = Math.max(fsFocusIdx - 1, 0); break;
+                    case 'down':  fsFocusIdx = Math.min(fsFocusIdx + (fsViewMode === 'grid' ? cols : 1), fsItems.length - 1); break;
+                    case 'up':    fsFocusIdx = Math.max(fsFocusIdx - (fsViewMode === 'grid' ? cols : 1), 0); break;
+                }
+                
+                updateFsFocus();
+            },
+            
+            toggleFullscreen() {
+                // Alterna modo fullscreen nativo do navegador
+                if (!document.fullscreenElement) {
+                    document.documentElement.requestFullscreen();
+                } else {
+                    document.exitFullscreen();
+                }
+            }
+        };
+        
+        // Inicializar sistema de controle automaticamente
+        document.addEventListener('DOMContentLoaded', () => {
+            GamepadController.init();
+        });
+
         // ===== LANÇAR JOGO =====
         function fsLaunch(idx) {
             const it = fsItems[idx];
             if (!it) return;
-            const gameId = (window.GameData && window.GameData.gameIdFromItem(it)) || it.gameId;
+            
             const ext = (it.extension || '').toLowerCase();
 
-            const doLaunch = async () => {
-                if (it.type === 'exe' || ext === '.exe') {
-                    await window.sagileExtensions?.launchItem({ path: it.path, type: 'exe', gameId });
-                    return;
+            if (ext === '.steam') {
+                // Extrai AppID do nome do arquivo e chama diretamente o protocolo Steam
+                const fileName = it.path.split(/[\\\/]/).pop();
+                const appId = fileName.replace(/\.steam$/i, '').trim();
+                
+                if (appId && /^\d+$/.test(appId)) {
+                    window.open(`steam://rungameid/${appId}`, "_self");
                 }
-                const compatibles = fsEmulators.filter(em =>
-                    Array.isArray(em.supportedExtensions) &&
-                    em.supportedExtensions.some(e => (e.startsWith('.') ? e : '.' + e) === ext)
-                );
-                if (!compatibles.length) { alert('Nenhum emulador para "' + ext + '". Cadastre em Ferramentas → Extensões.'); return; }
-                if (compatibles.length === 1) {
-                    await window.sagileExtensions?.launchItem({ path: it.path, type: it.type || 'rom', emulatorId: compatibles[0].id, gameId });
-                    return;
-                }
-                const choice = prompt('Qual emulador?\n' + compatibles.map((e, i) => `${i+1}. ${e.name}`).join('\n') + '\n\nDigite o número:');
-                const i = parseInt(choice) - 1;
-                if (isNaN(i) || i < 0 || i >= compatibles.length) return;
-                await window.sagileExtensions?.launchItem({ path: it.path, type: it.type || 'rom', emulatorId: compatibles[i].id, gameId });
-            };
-
-            if (window.GameData) {
-                window.GameData.playIntroAndLaunch(it, [], doLaunch).catch(err => alert(err.message));
-            } else {
-                doLaunch().catch(err => alert(err.message));
+                return;
             }
+
+            // Apenas comportamento normal para .exe e outros arquivos
+            const gameId = (window.GameData && window.GameData.gameIdFromItem(it)) || it.gameId;
+            
+            // ✅ CORREÇÃO JOGOS PS2 E EMULADORES
+            // O problema era que só existia tratamento para arquivos .exe
+            // Agora passa o item COMPLETO para a API que identifica automaticamente emuladores
+            window.sagileExtensions?.launchItem({
+                path: it.path,
+                type: ext === '.exe' ? 'exe' : 'rom',
+                displayName: title,
+                gameId: it.gameId,
+                emulatorId: it.emulatorId
+            });
         }
 
         // ===== CAPAS / INFO ONLINE =====
@@ -608,10 +1289,29 @@
             if (e.key === 'Escape') closeFsCtxMenu();
         });
 
-        function fsCtxAction(type) {
+        async function fsCtxAction(type) {
             closeFsCtxMenu();
             const it = fsItems[fsCtxIdx];
             if (!it) return;
+
+            if (type === 'remove') {
+                const title = it.title || it.displayName || it.path.split(/[\\\/]/).pop();
+                if (!confirm(`Remover "${title}" da biblioteca?\n\nOs dados do jogo (capa, metadados, tempo de jogo) serão apagados do programa.\nO arquivo original NÃO será deletado do computador.`)) return;
+                try {
+                    await window.sagileExtensions.removeLibraryItem({ itemPath: it.path, localCoverPath: it.localCoverPath || null });
+                    if (window.GameData) {
+                        const gid = window.GameData.gameIdFromItem(it);
+                        if (gid) await window.sagileExtensions.setGameData({ gameId: gid, patch: { playtime: 0, achievements: [], status: 'nao-iniciado', favorite: false } }).catch(() => {});
+                        try { localStorage.removeItem('fsBanner_' + btoa(it.path).replace(/=/g,'')); } catch(_){}
+                    }
+                    fsAllItems = fsAllItems.filter(x => x.path !== it.path);
+                    fsItems = fsItems.filter(x => x.path !== it.path);
+                    closeFsDetail();
+                    renderFsLibrary();
+                    showToast(`"${title}" removido`, 'info');
+                } catch (err) { alert('Erro: ' + err.message); }
+                return;
+            }
 
             if (type === 'favorite') {
                 if (!window.GameData) return;
@@ -730,23 +1430,11 @@
             }
         }
 
-        // Carrega banner customizado ao abrir detalhes
-        const _origOpenFsDetail = openFsDetail;
-        openFsDetail = async function(idx) {
-            await _origOpenFsDetail(idx);
-            const it = fsItems[idx];
-            if (!it) return;
-            const key = 'fsBanner_' + btoa(it.path).replace(/=/g,'');
-            const saved = localStorage.getItem(key);
-            if (saved) {
-                document.getElementById('fsDetailBannerWrap').innerHTML = `<img class="fs-detail-banner" src="${saved}" alt="">`;
-            }
-            // Descrição customizada
-            if (it._customDesc) document.getElementById('fsDetailDesc').textContent = it._customDesc;
-        };
 
-        // ===== NAVEGAÇÃO =====
-        function goBackToIndex() { navigateFade('index.html'); }
+        function goBackToIndex() {
+            try { sessionStorage.setItem('sagile_intro_done', '1'); } catch(_) {}
+            navigateFade('index.html');
+        }
         function goToConfiguracoes() { window.location.href = 'configuracoes.html'; }
         function toggleProfileDropdown() {
             document.getElementById('profileDropdown')?.classList.toggle('show');

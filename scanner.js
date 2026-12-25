@@ -9,15 +9,22 @@ const appState = require("./appState");
 const ps2CoversService = require("./ps2CoversService");
 
 /** Extensões alvo (minúsculas, com ponto) */
-const TARGET_EXTENSIONS = new Set([".iso", ".cue", ".bin", ".img", ".chd", ".exe"]);
+const TARGET_EXTENSIONS = new Set([".iso", ".cue", ".bin", ".img", ".chd", ".exe", ".steam"]);
 
 const ROM_EXTENSIONS = new Set([".iso", ".cue", ".bin", ".img", ".chd"]);
+
+function steamUri(value) {
+  const match = /^steam:[\\/]+(?:run|rungameid)[\\/]+(\d+)[\\/]?$/i.exec(value);
+  return match ? `steam://run/${match[1]}` : null;
+}
 
 /**
  * Chave estável para deduplicação (Windows: case-insensitive).
  * @param {string} filePath
  */
 function libraryKey(filePath) {
+  const uri = steamUri(filePath);
+  if (uri) return uri;
   const n = path.normalize(filePath);
   return process.platform === "win32" ? n.toLowerCase() : n;
 }
@@ -28,13 +35,19 @@ function libraryKey(filePath) {
  */
 function normalizeLibraryItem(it) {
   if (!it || typeof it.path !== "string") return null;
-  const normalized = path.normalize(it.path);
+  const normalized = steamUri(it.path) || path.normalize(it.path);
   const extRaw = typeof it.extension === "string" ? it.extension : path.extname(normalized);
   const extLow = extRaw.toLowerCase();
   const extension = extLow.startsWith(".") ? extLow : `.${extLow}`;
-  const type = it.type === "exe" || it.type === "rom" ? it.type : extension === ".exe" ? "exe" : "rom";
+  const type = it.type === "exe" || it.type === "rom" || it.type === "steam" ? it.type : extension === ".exe" ? "exe" : extension === ".steam" ? "steam" : "rom";
   /** @type {Record<string, unknown>} */
   const out = { path: normalized, type, extension };
+  if (Number.isFinite(it.addedAt) && it.addedAt > 0) out.addedAt = it.addedAt;
+  for (const field of ["category", "platform", "genre"]) {
+    if (typeof it[field] === "string" && it[field]) out[field] = it[field];
+  }
+  if (Array.isArray(it.tags)) out.tags = it.tags.filter(tag => typeof tag === "string");
+  if (type === "steam" && it.steamAppId != null) out.steamAppId = String(it.steamAppId);
   if (it.serial != null && String(it.serial).trim()) {
     out.serial = String(it.serial).trim().toUpperCase().replace(/_/g, "-").replace(/\s+/g, "");
   }
@@ -87,17 +100,35 @@ function loadLibrary(userDataPath) {
  * @param {LibraryItem[]} items
  */
 function saveLibrary(userDataPath, items) {
+  const previous = new Map(appState.ensureLoaded(userDataPath).library.items
+    .filter(item => typeof item?.path === "string")
+    .map(item => [libraryKey(item.path), item.addedAt]));
   const seen = new Set();
   const deduped = [];
   for (const it of items) {
     const norm = normalizeLibraryItem(it);
     if (!norm) continue;
     const key = libraryKey(norm.path);
+    if (!norm.addedAt) norm.addedAt = previous.has(key) ? (previous.get(key) || 0) : Date.now();
     if (seen.has(key)) continue;
     seen.add(key);
     deduped.push(norm);
   }
   appState.setLibraryItems(userDataPath, deduped);
+  appState.saveNow(userDataPath);
+}
+
+function removeLibraryItem(userDataPath, itemPath) {
+  if (typeof itemPath !== "string" || !itemPath) return { ok: false, error: "Caminho inválido." };
+  const state = appState.ensureLoaded(userDataPath);
+  const key = libraryKey(itemPath);
+  const index = state.library.items.findIndex(item =>
+    typeof item?.path === "string" && libraryKey(item.path) === key
+  );
+  if (index < 0) return { ok: false, error: "Jogo não encontrado na biblioteca." };
+  state.library.items.splice(index, 1);
+  appState.saveNow(userDataPath);
+  return { ok: true };
 }
 
 /**
@@ -147,7 +178,7 @@ function pruneLibraryToEmulatorSupport(userDataPath, emulators) {
   const before = lib.items.length;
   const items = lib.items.filter((it) => {
     if (!it) return false;
-    if (it.type === "exe") return true;
+    if (it.type === "exe" || it.type === "steam") return true;
     const e = libraryItemExtension(it);
     if (e === ".exe") return true;
     if (it.type === "rom") {
@@ -157,6 +188,7 @@ function pruneLibraryToEmulatorSupport(userDataPath, emulators) {
     return supported.has(e) || it.type !== "rom";
   });
   saveLibrary(userDataPath, items);
+  appState.saveNow(userDataPath);
   return { removed: before - items.length, remaining: items.length };
 }
 
@@ -177,7 +209,16 @@ function patchLibraryItem(userDataPath, itemPath, patch) {
     const n = normalizeLibraryItem(merged);
     return n || it;
   });
-  if (!found) return { ok: false, error: "Item não encontrado na biblioteca." };
+  if (!found) {
+    // Item não existe ainda — insere diretamente
+    const extRaw = path.extname(itemPath).toLowerCase();
+    const ext = extRaw.startsWith('.') ? extRaw : `.${extRaw}`;
+    const type = patch.type || (ext === '.exe' ? 'exe' : 'rom');
+    const newItem = normalizeLibraryItem({ path: itemPath, type, extension: ext, ...patch });
+    if (!newItem) return { ok: false, error: "Dados inválidos para inserção." };
+    if (newItem.hidden === false) delete newItem.hidden;
+    items.push(newItem);
+  }
   saveLibrary(userDataPath, items);
   return { ok: true };
 }
@@ -216,10 +257,11 @@ function renameLibraryFile(userDataPath, itemPath, newFilenameWithExt) {
  * @param {string} ext — minúsculas, com ponto
  * @returns {{ type: 'rom' | 'exe', extension: string } | null}
  */
-function classifyFile(ext) {
-  if (!TARGET_EXTENSIONS.has(ext)) return null;
+function classifyFile(ext, supported = new Set()) {
+  if (!TARGET_EXTENSIONS.has(ext) && !supported.has(ext)) return null;
   if (ext === ".exe") return { type: "exe", extension: ".exe" };
-  if (ROM_EXTENSIONS.has(ext)) return { type: "rom", extension: ext };
+  if (ext === ".steam") return { type: "steam", extension: ".steam" };
+  if (ROM_EXTENSIONS.has(ext) || supported.has(ext)) return { type: "rom", extension: ext };
   return null;
 }
 
@@ -228,7 +270,7 @@ function classifyFile(ext) {
  * @param {string} rootDir
  * @returns {LibraryItem[]}
  */
-function scanFolderShallow(rootDir) {
+function scanFolderShallow(rootDir, supported = new Set()) {
   const normalizedRoot = path.normalize(rootDir);
   const found = [];
   let entries;
@@ -241,7 +283,7 @@ function scanFolderShallow(rootDir) {
   for (const ent of entries) {
     if (!ent.isFile()) continue;
     const ext = path.extname(ent.name).toLowerCase();
-    const kind = classifyFile(ext);
+    const kind = classifyFile(ext, supported);
     if (!kind) continue;
     found.push({ path: path.normalize(path.join(normalizedRoot, ent.name)), type: kind.type, extension: kind.extension });
   }
@@ -253,8 +295,11 @@ function scanFolderShallow(rootDir) {
  * @param {string} rootDir
  * @returns {LibraryItem[]}
  */
-function scanFolder(rootDir) {
+function scanFolder(rootDir, supported = new Set()) {
   const normalizedRoot = path.normalize(rootDir);
+  // Falhas na pasta escolhida precisam chegar à interface.
+  fs.accessSync(normalizedRoot, fs.constants.R_OK);
+  if (!fs.statSync(normalizedRoot).isDirectory()) throw new Error("A pasta selecionada é inválida.");
   console.log(`[scanner] Início do scan em: ${normalizedRoot}`);
   /** @type {LibraryItem[]} */
   const found = [];
@@ -278,7 +323,7 @@ function scanFolder(rootDir) {
       if (!ent.isFile()) continue;
 
       const ext = path.extname(ent.name).toLowerCase();
-      const kind = classifyFile(ext);
+      const kind = classifyFile(ext, supported);
       if (!kind) continue;
 
       const item = {
@@ -327,11 +372,21 @@ function mergeWithoutDuplicates(existing, discovered) {
  */
 function scanAndMergeLibrary(userDataPath, folderPath) {
   const lib = loadLibrary(userDataPath);
-  const discovered = scanFolder(folderPath);
+  const state = appState.ensureLoaded(userDataPath);
+  const supported = supportedExtensionsFromEmulators(state.emulators);
+  const discovered = scanFolder(folderPath, supported);
+  const foundKeys = new Set(discovered.map(item => libraryKey(item.path)));
+  let restored = 0;
+  for (const item of lib.items) {
+    if (item.hidden && foundKeys.has(libraryKey(item.path))) {
+      delete item.hidden;
+      restored++;
+    }
+  }
   const before = lib.items.length;
   const merged = mergeWithoutDuplicates(lib.items, discovered);
   saveLibrary(userDataPath, merged);
-  return { items: merged, added: merged.length - before };
+  return { items: merged, added: merged.length - before, restored, discovered };
 }
 
 /**
@@ -339,17 +394,28 @@ function scanAndMergeLibrary(userDataPath, folderPath) {
  */
 function scanAndMergeLibraryShallow(userDataPath, folderPath) {
   const lib = loadLibrary(userDataPath);
-  const discovered = scanFolderShallow(folderPath);
+  const state = appState.ensureLoaded(userDataPath);
+  const supported = supportedExtensionsFromEmulators(state.emulators);
+  const discovered = scanFolderShallow(folderPath, supported);
+  const foundKeys = new Set(discovered.map(item => libraryKey(item.path)));
+  let restored = 0;
+  for (const item of lib.items) {
+    if (item.hidden && foundKeys.has(libraryKey(item.path))) {
+      delete item.hidden;
+      restored++;
+    }
+  }
   const before = lib.items.length;
   const merged = mergeWithoutDuplicates(lib.items, discovered);
   saveLibrary(userDataPath, merged);
-  return { items: merged, added: merged.length - before };
+  return { items: merged, added: merged.length - before, restored, discovered };
 }
 
 module.exports = {
   TARGET_EXTENSIONS,
   loadLibrary,
   saveLibrary,
+  removeLibraryItem,
   scanFolder,
   scanFolderShallow,
   mergeWithoutDuplicates,

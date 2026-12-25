@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Demo - Sistema de Traduções</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
+            background: linear-gradient(135deg, #0a0e27 0%, #1a1f3a 100%);
+            color: #fff;
+            padding: 40px 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            color: #00d4ff;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+            text-shadow: 0 0 20px rgba(0, 212, 255, 0.5);
+        }
+
+        .subtitle {
+            text-align: center;
+            color: rgba(255, 255, 255, 0.6);
+            margin-bottom: 40px;
+            font-size: 1.1em;
+        }
+
+        .language-selector-demo {
+            background: rgba(26, 31, 58, 0.8);
+            border: 2px solid rgba(0, 212, 255, 0.3);
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 40px;
+            text-align: center;
+        }
+
+        .language-selector-demo h2 {
+            color: #00d4ff;
+            margin-bottom: 20px;
+        }
+
+        .language-selector-demo select {
+            background: rgba(10, 14, 39, 0.9);
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            color: #fff;
+            padding: 12px 20px;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            min-width: 200px;
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        .feature-card {
+            background: rgba(26, 31, 58, 0.8);
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            border-radius: 12px;
+            padding: 25px;
+            transition: all 0.3s ease;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-5px);
+            border-color: #00d4ff;
+            box-shadow: 0 10px 30px rgba(0, 212, 255, 0.2);
+        }
+
+        .feature-card h3 {
+            color: #00d4ff;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+
+        .feature-card ul {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .feature-card li {
+            padding: 8px 0;
+            color: rgba(255, 255, 255, 0.8);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .feature-card li:last-child {
+            border-bottom: none;
+        }
+
+        .feature-card li::before {
+            content: "✓ ";
+            color: #00d4ff;
+            font-weight: bold;
+            margin-right: 8px;
+        }
+
+        .code-example {
+            background: rgba(10, 14, 39, 0.9);
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+            overflow-x: auto;
+        }
+
+        .code-example pre {
+            color: #00d4ff;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin: 40px 0;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, rgba(0, 212, 255, 0.1), rgba(139, 0, 255, 0.1));
+            border: 2px solid rgba(0, 212, 255, 0.3);
+            border-radius: 12px;
+            padding: 30px;
+            text-align: center;
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .stat-number {
+            font-size: 3em;
+            font-weight: bold;
+            color: #00d4ff;
+            text-shadow: 0 0 20px rgba(0, 212, 255, 0.5);
+        }
+
+        .stat-label {
+            color: rgba(255, 255, 255, 0.7);
+            margin-top: 10px;
+            font-size: 1.1em;
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 60px;
+            padding-top: 30px;
+            border-top: 1px solid rgba(0, 212, 255, 0.3);
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        @keyframes glow {
+            0%, 100% { box-shadow: 0 0 20px rgba(0, 212, 255, 0.3); }
+            50% { box-shadow: 0 0 40px rgba(0, 212, 255, 0.6); }
+        }
+
+        .glow {
+            animation: glow 2s infinite;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🌍 Sistema de Traduções Eclipse-7</h1>
+        <p class="subtitle">Suporte multilíngue completo para todos os modais</p>
+
+        <div class="language-selector-demo glow">
+            <h2>Seletor de Idioma</h2>
+            <p style="margin-bottom: 20px; color: rgba(255, 255, 255, 0.7);">
+                Localizado na navbar, permite trocar entre idiomas instantaneamente
+            </p>
+            <select>
+                <option value="pt">🇧🇷 Português</option>
+                <option value="en">🇺🇸 English</option>
+                <option value="es">🇪🇸 Español</option>
+                <option value="fr">🇫🇷 Français</option>
+            </select>
+        </div>
+
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-number">4</div>
+                <div class="stat-label">Idiomas</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">7</div>
+                <div class="stat-label">Modais Traduzidos</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">100+</div>
+                <div class="stat-label">Strings Traduzidas</div>
+            </div>
+        </div>
+
+        <div class="features-grid">
+            <div class="feature-card">
+                <h3>📋 Modais Traduzidos</h3>
+                <ul>
+                    <li>Pasta de Jogos</li>
+                    <li>Biblioteca</li>
+                    <li>Loja</li>
+                    <li>Screenshots</li>
+                    <li>Ativar Código</li>
+                    <li>Adicionar Jogo</li>
+                    <li>Gerenciar Metadados</li>
+                </ul>
+            </div>
+
+            <div class="feature-card">
+                <h3>🌐 Idiomas Suportados</h3>
+                <ul>
+                    <li>🇧🇷 Português (Padrão)</li>
+                    <li>🇺🇸 Inglês</li>
+                    <li>🇪🇸 Espanhol</li>
+                    <li>🇫🇷 Francês</li>
+                </ul>
+            </div>
+
+            <div class="feature-card">
+                <h3>⚡ Recursos</h3>
+                <ul>
+                    <li>Troca instantânea</li>
+                    <li>Salva preferência</li>
+                    <li>Fácil expansão</li>
+                    <li>Código limpo</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="feature-card">
+            <h3>💻 Exemplo de Uso no HTML</h3>
+            <div class="code-example">
+                <pre>&lt;h2 data-i18n-modal="modals.pastaJogos.title"&gt;Pasta de Jogos&lt;/h2&gt;
+&lt;button data-i18n-modal="modals.pastaJogos.saveButton"&gt;Salvar&lt;/button&gt;
+&lt;input data-i18n-modal="modals.pastaJogos.placeholder" placeholder="Digite..."&gt;</pre>
+            </div>
+        </div>
+
+        <div class="feature-card">
+            <h3>🔧 Exemplo de Tradução no JavaScript</h3>
+            <div class="code-example">
+                <pre>const translations = {
+    pt: {
+        'modals.pastaJogos.title': 'Pasta de Jogos',
+        'modals.pastaJogos.saveButton': 'Salvar'
+    },
+    en: {
+        'modals.pastaJogos.title': 'Game Folder',
+        'modals.pastaJogos.saveButton': 'Save'
+    }
+};</pre>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>Sistema de Traduções Eclipse-7 v1.0.0</p>
+            <p>Desenvolvido com ❤️ para a comunidade</p>
+        </div>
+    </div>
+</body>
+</html>

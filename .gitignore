@@ -1,0 +1,17 @@
+﻿node_modules/
+dist/
+dist-backup/
+build/
+.env
+.env.*
+!.env.example
+.history/
+*.backup
+*.backup.*
+*.before-repair.json
+audit-atual.json
+npm-tree.json
+temp.txt
+test-rpc.js
+profiles-inline-check.js
+*.log

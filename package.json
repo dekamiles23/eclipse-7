@@ -1,6 +1,6 @@
 {
   "name": "eclipse-7",
-  "version": "1.1.44",
+  "version": "1.1.59",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
@@ -19,6 +19,13 @@
     "electron-builder": "^26.18.0"
   },
   "build": {
+    "files": [
+      "**/*",
+      "!**/.env",
+      "!**/.env.*",
+      "!**/.history/**",
+      "!**/dist/**"
+    ],
     "appId": "com.eclipse.launcher",
     "productName": "Eclipse-7",
     "icon": "build/icon.ico",
@@ -35,6 +42,15 @@
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true
+    },
+    "linux": {
+      "icon": "favicon.png",
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Game",
+      "artifactName": "Eclipse-7-${version}.${ext}"
     }
   },
   "description": "",

@@ -288,7 +288,7 @@ async function searchIgdb(name, limit = 5, platformId = null) {
 
   try {
     const platformFilter = platformId ? `where platforms = (${platformId});` : "";
-    const body = `search "${name}"; fields name,cover.url,summary,genres.name,first_release_date,rating,platforms.name,involved_companies.company.name,involved_companies.developer; ${platformFilter} limit ${limit};`;
+    const body = `search "${name}"; fields name,cover.url,summary,genres.name,first_release_date,rating,age_ratings.name,platforms.name,involved_companies.company.name,involved_companies.developer; ${platformFilter} limit ${limit};`;
     const { data } = await fetchJson(`${IGDB_BASE}/games`, {
       method: "POST",
       headers: {
@@ -324,6 +324,7 @@ async function searchIgdb(name, limit = 5, platformId = null) {
         genre: Array.isArray(g.genres) ? g.genres.map((x) => x.name).join(", ") : "",
         releaseDate,
         rating: g.rating ? (g.rating / 10).toFixed(1) : "",
+        ageRating: Array.isArray(g.age_ratings) ? g.age_ratings.map(item => item.name).filter(Boolean).join(", ") : "",
         platform: Array.isArray(g.platforms) ? g.platforms.map((p) => p.name).join(", ") : "",
         developer: Array.isArray(g.involved_companies)
           ? g.involved_companies.filter(c => c.developer).map(c => c.company?.name).filter(Boolean).join(", ")
@@ -397,6 +398,7 @@ async function fetchDetails(item) {
     if (details.genre)       merged.genre       = details.genre;
     if (details.releaseDate) merged.releaseDate  = details.releaseDate;
     if (details.rating)      merged.rating       = details.rating;
+    if (details.ageRating)   merged.ageRating   = details.ageRating;
     if (details.platform)    merged.platform     = details.platform;
     return merged;
   }

@@ -2,8 +2,9 @@ const discordRPC = require("./discordRPC");
 
 const fs = require("fs");
 const path = require("path");
+const { execFile, spawn } = require("child_process");
 const { pathToFileURL } = require("url");
-const { app, BrowserWindow, ipcMain, dialog, shell } = require("electron");
+const { app, BrowserWindow, ipcMain, dialog, shell, screen } = require("electron");
 const { autoUpdater } = require("electron-updater");
 const appState = require("./appState");
 const emulatorManager = require("./emulatorManager");
@@ -18,12 +19,16 @@ const { createSocialStore } = require("./socialStore");
 const { checkSupabaseConnection } = require("./supabaseConnection");
 const supabaseAuth = require("./supabaseAuth");
 const communityStore = require("./communityStore");
+const effectsSettings = require("./effectsSettings");
+const { normalizeSteamUri, resolveSteamAppId } = require("./steamUri");
+const { GameOverlayManager } = require("./gameOverlayManager");
 const keysStore = require("./keysStore");
 const steamService = require("./steamService");
 const { monitorSteamSession } = require("./steamSessionMonitor");
 const gameStats = require("./gameStats");
 const MetadataManager = require("./metadataManager");
 const steamGridDBService = require("./steamGridDBService");
+const { executableExtensions, pcsx2ExecutableCandidates } = require("./platformSupport");
 
 // ===== MODO DEV =====
 const isDev = !app.isPackaged;
@@ -36,13 +41,11 @@ const activeProcesses = new Map();
 const steamMonitors = new Map();
 const socialSteamGames = new Map();
 let socialStore;
+const gameOverlayManager = new GameOverlayManager({ BrowserWindow, screen, diagnostic: true });
 
 function updateSocialPresence(accessToken, userId) {
-  const game = activeProcesses.values().next().value;
-  const name = game?.gameName || socialSteamGames.values().next().value;
-  const status = name ? `Jogando ${name}` : 'Online';
-
-  return socialStore.heartbeat(accessToken, userId, status);
+  // A presença manual escolhida no perfil não deve ser sobrescrita pelo heartbeat.
+  return socialStore.heartbeat(accessToken, userId);
 }
 
 function registerSocialIpc() {
@@ -50,8 +53,9 @@ function registerSocialIpc() {
 
   socialStore = createSocialStore();
 
-  async function withSocialSession(encryptedSession, operation) {
+  async function withSocialSession(encryptedSession, operation, onRefreshed) {
     const restored = await supabaseAuth.restoreSession(encryptedSession);
+    if (restored.encryptedSession) onRefreshed?.(restored.encryptedSession);
 
     if (!restored.ok) {
       throw new Error(restored.error || "Entre na sua conta online para usar os amigos.");
@@ -59,24 +63,30 @@ function registerSocialIpc() {
     if (!restored.user?.id || !restored.session?.access_token) {
       throw new Error("Entre na sua conta online para usar os amigos.");
     }
-
     return operation(restored.session.access_token, restored.user);
   }
 
   const handle = (channel, operation) => {
     ipcMain.handle(channel, async (_event, encryptedSession, ...args) => {
+      let refreshedSession = null;
       try {
         const data = await withSocialSession(
           encryptedSession,
-          (accessToken, user) => operation(accessToken, user, ...args)
+          (accessToken, user) => operation(accessToken, user, ...args),
+          session => { refreshedSession = session; }
         );
 
-        return { ok: true, data };
+        return {
+          ok: true,
+          data,
+          ...(refreshedSession ? { encryptedSession: refreshedSession } : {})
+        };
       } catch (err) {
         console.error(`[Eclipse-7 Social] ${channel}:`, err);
         return {
           ok: false,
-          error: err.message || "Erro ao executar operação social."
+          error: err.message || "Erro ao executar operação social.",
+          ...(refreshedSession ? { encryptedSession: refreshedSession } : {})
         };
       }
     });
@@ -86,6 +96,14 @@ function registerSocialIpc() {
     await updateSocialPresence(accessToken, user.id);
     return socialStore.state(accessToken, user.id);
   });
+
+  handle("social:presence", (accessToken, user, presence) =>
+    socialStore.setPresence(accessToken, user.id, presence)
+  );
+
+  handle("social:heartbeat", (accessToken, user) =>
+    socialStore.heartbeat(accessToken, user.id)
+  );
 
   handle("social:request", (accessToken, user, code) =>
     socialStore.request(accessToken, user.id, code)
@@ -104,21 +122,250 @@ function registerSocialIpc() {
   );
 }
 
-function recordGameSession(ud, gameId, elapsed) {
+let nextLauncherGameSessionId = 1;
+const launcherGameSessions = new Set();
+let launcherMinimizedForGame = false;
+let gameLaunchQueue = Promise.resolve();
+
+function serializeGameLaunch(operation) {
+  const result = gameLaunchQueue.then(operation);
+  gameLaunchQueue = result.catch(() => {});
+  return result;
+}
+
+function createLauncherGameSession() {
+  return { id: nextLauncherGameSessionId++, restoreTimer: null };
+}
+
+function createGameOverlaySession(session, details) {
+  if (!session) return null;
+  try {
+    return gameOverlayManager.createSession({ id: session.id, ...details });
+  } catch (_) {
+    return null;
+  }
+}
+
+function attachGameOverlay(session, pid, processName = null) {
+  if (!session) return false;
+  try {
+    return gameOverlayManager.attachPid(session.id, pid, processName);
+  } catch (_) {
+    return false;
+  }
+}
+
+function detachGameOverlay(session, pid) {
+  if (!session) return 0;
+  try {
+    return gameOverlayManager.detachPid(session.id, pid);
+  } catch (_) {
+    return 0;
+  }
+}
+
+function enableGameOverlayDiscovery(session) {
+  if (!session) return false;
+  try {
+    return gameOverlayManager.enableDiscovery(session.id);
+  } catch (_) {
+    return false;
+  }
+}
+
+function getGameEmulator(item, emulators = []) {
+  if (!item || item.type === "steam") return null;
+  const extension = path.extname(item.path).toLowerCase();
+  return emulators.find(entry => entry.id === item.emulatorId) ||
+    emulators.find(entry => Array.isArray(entry.supportedExtensions) && entry.supportedExtensions.some(ext =>
+      String(ext).toLowerCase() === extension || String(ext).toLowerCase() === `.${extension.replace(/^\./, '')}`
+    ));
+}
+
+function isPcsx2Game(item, emulators = []) {
+  const emulator = getGameEmulator(item, emulators);
+  return Boolean(emulator && emulatorManager.isPcsx2Emulator(emulator));
+}
+
+function gameProcessName(item, emulators = []) {
+  if (!item || item.type === "steam") return null;
+  if (item.type === "exe") return path.basename(item.path);
+  const emulator = getGameEmulator(item, emulators);
+  return path.basename(emulator?.executablePath || item.path);
+}
+
+function resolvePcsx2Executable() {
+  const { emulators } = emulatorManager.loadEmulators(userDataPath());
+  const configured = emulators.find(entry => emulatorManager.isPcsx2Emulator(entry));
+  const candidates = [
+    configured?.executablePath,
+    ...pcsx2ExecutableCandidates(
+      process.platform === "linux" ? app.getPath("home") : app.getPath("documents"),
+      process.platform,
+      process.env
+    )
+  ];
+
+  for (const candidate of candidates) {
+    if (!candidate) continue;
+    const normalized = path.normalize(candidate);
+    if (fs.existsSync(normalized)) return normalized;
+  }
+  return null;
+}
+
+function minimizeLauncherForGame(session) {
+  if (!session || launcherGameSessions.has(session)) return;
+  launcherGameSessions.add(session);
+  if (!win || win.isDestroyed()) return;
+  launcherMinimizedForGame = true;
+  if (!win.isMinimized()) win.minimize();
+}
+
+function restoreLauncherIfNoGames(session) {
+  if (session) {
+    try { gameOverlayManager.stop(session.id); } catch (_) {}
+    if (session.restoreTimer) {
+      clearTimeout(session.restoreTimer);
+      session.restoreTimer = null;
+    }
+    launcherGameSessions.delete(session);
+  }
+  if (launcherGameSessions.size || activeProcesses.size || steamMonitors.size) return;
+  if (!win || win.isDestroyed() || !launcherMinimizedForGame) return;
+  launcherMinimizedForGame = false;
+  if (win.isMinimized()) win.restore();
+  win.focus();
+}
+
+function scheduleLauncherRestoreFallback(session) {
+  if (!session) return;
+  if (session.restoreTimer) clearTimeout(session.restoreTimer);
+  session.restoreTimer = setTimeout(() => restoreLauncherIfNoGames(session), 60000);
+}
+
+let nextGameIntroRequestId = 1;
+let activeGameIntroRequest = null;
+let gameIntroQueue = Promise.resolve();
+
+function readGameEffectsSettings() {
+  let settings = { ...effectsSettings.DEFAULT_SETTINGS };
+  try {
+    settings = effectsSettings.loadSettings(userDataPath());
+  } catch (_) {}
+  return settings;
+}
+
+function finishGameIntroRequest(requestId, options = {}) {
+  const pending = activeGameIntroRequest;
+  if (!pending || (requestId != null && pending.id !== requestId)) return;
+  if (pending.timeout) clearTimeout(pending.timeout);
+  activeGameIntroRequest = null;
+  if (options.cancelRenderer && win && !win.isDestroyed()) {
+    try {
+      win.webContents.send("game:intro-cancel", { requestId: pending.id });
+    } catch (_) {}
+  }
+  pending.resolve();
+}
+
+function requestGameIntro(assets) {
+  const id = ++nextGameIntroRequestId;
+  const run = gameIntroQueue.then(() => new Promise(resolve => {
+    const request = { id, resolve, timeout: null };
+    request.timeout = setTimeout(() => finishGameIntroRequest(id, { cancelRenderer: true }), 300000);
+    activeGameIntroRequest = request;
+    try {
+      if (win && !win.isDestroyed() && win.isMinimized()) {
+        win.restore();
+        win.focus();
+      }
+    } catch (_) {}
+    try {
+      win.webContents.send("game:intro-request", { requestId: id, assets });
+    } catch (_) {
+      finishGameIntroRequest(id, { cancelRenderer: true });
+    }
+  }));
+  gameIntroQueue = run.catch(() => {});
+  return run;
+}
+
+async function canDisplayGameIntro() {
+  if (!win || win.isDestroyed()) return false;
+  try {
+    return await win.webContents.executeJavaScript("Boolean(window.EclipseEffects)", true);
+  } catch (_) {
+    return false;
+  }
+}
+
+async function prepareGameLaunch() {
+  const settings = readGameEffectsSettings();
+  const assets = gameEffectsAssets();
+  if (settings.intro && await canDisplayGameIntro()) {
+    gameOverlayManager.setSuspended(true);
+    try {
+      await requestGameIntro(assets);
+    } finally {
+      gameOverlayManager.setSuspended(false);
+    }
+  }
+  return { settings, assets };
+}
+
+function gameEffectsAssets() {
+  return {
+    tv1: "effects/tvmold.png",
+    tv2: "effects/tvmold%202.png",
+    intro: "effects/introg.mp4"
+  };
+}
+
+function sendGameEffectsStart(gameId, options = {}) {
+  if (!win || win.isDestroyed()) return;
+  if (options.external) {
+    sendGameEffectsStop(gameId);
+    return;
+  }
+  const settings = options.settings
+    ? { ...options.settings }
+    : readGameEffectsSettings();
+  const assets = options.assets || gameEffectsAssets();
+  const effectiveSettings = options.introPlayed ? { ...settings, intro: false } : settings;
+  if (effectiveSettings.frame === "none" && !effectiveSettings.intro && !effectiveSettings.oldTv) {
+    sendGameEffectsStop(gameId);
+    return;
+  }
+  win.webContents.send("game:effects-start", {
+    gameId: gameId || null,
+    settings: effectiveSettings,
+    assets,
+    persistent: options.persistent !== false
+  });
+}
+
+function sendGameEffectsStop(gameId) {
+  if (!win || win.isDestroyed()) return;
+  win.webContents.send("game:effects-stop", { gameId: gameId || null });
+}
+
+function recordGameSession(ud, gameId, elapsed, launcherSession) {
   const st = appState.ensureLoaded(ud);
   if (!st.gameData[gameId]) {
     st.gameData[gameId] = { playtime: 0, achievements: [], status: "nao-iniciado", favorite: false };
   }
   st.gameData[gameId].playtime = (Number(st.gameData[gameId].playtime) || 0) + elapsed;
   appState.saveNow(ud);
-  if (win && !win.isDestroyed()) win.webContents.send("game:session-ended", { gameId, elapsed });
+  if (win && !win.isDestroyed()) {
+    win.webContents.send("game:session-ended", { gameId, elapsed });
+    sendGameEffectsStop(gameId);
+  }
+  restoreLauncherIfNoGames(launcherSession);
 }
 
-function beginSteamMonitor(item) {
-  const match = /^(?:steam:\/\/(?:run|rungameid)\/)?(\d+)(?:\.steam)?\/?$/i
-    .exec(item.path.split(/[\\/]/).pop()) ||
-    /^steam:\/\/(?:run|rungameid)\/(\d+)\/?$/i.exec(item.path);
-  const appId = match?.[1];
+function beginSteamMonitor(item, launcherSession) {
+  const appId = resolveSteamAppId(item.path, item.steamAppId);
   const steamPath = steamService.detectSteamPath();
   if (!appId || !steamPath || steamMonitors.has(appId)) return null;
   const ud = userDataPath();
@@ -126,7 +373,9 @@ function beginSteamMonitor(item) {
   const statsId = gameStats.generateGameId(item.path);
   const name = item.displayName || item.name || appId;
   let startedAt = 0;
-  const stop = monitorSteamSession(path.join(steamPath, "logs", "gameprocess_log.txt"), appId, () => {
+  const stop = monitorSteamSession(path.join(steamPath, "logs", "gameprocess_log.txt"), appId, (event = {}) => {
+    const pid = Number(event.pid) || null;
+    if (pid) attachGameOverlay(launcherSession, pid);
     startedAt = Date.now();
     socialSteamGames.set(appId, name);
     gameStats.addOrUpdateGame(ud, { gameId: statsId, caminhoExe: item.path, nome: name });
@@ -134,27 +383,36 @@ function beginSteamMonitor(item) {
   }, () => {
     socialSteamGames.delete(appId);
     gameStats.stopPlaytime(ud, statsId);
-    recordGameSession(ud, gameId, Math.max(0, Math.floor((Date.now() - startedAt) / 1000)));
-  }, () => { steamMonitors.delete(appId); socialSteamGames.delete(appId); });
+    const elapsed = startedAt ? Math.max(0, Math.floor((Date.now() - startedAt) / 1000)) : 0;
+    recordGameSession(ud, gameId, elapsed, launcherSession);
+  }, () => {
+    steamMonitors.delete(appId);
+    socialSteamGames.delete(appId);
+    restoreLauncherIfNoGames(launcherSession);
+  }, (event = {}) => {
+    const pid = Number(event.pid) || null;
+    if (pid) detachGameOverlay(launcherSession, pid);
+  });
   steamMonitors.set(appId, stop);
   return stop;
 }
 
 
-function startProcessMonitor(pid, gameId, gameName, statsId = gameId) {
-  if (!pid || !gameId) return;
-  if (activeProcesses.has(pid)) return;
+function startProcessMonitor(pid, gameId, gameName, statsId = gameId, launcherSession) {
+  const initialPid = Number(pid);
+  if (!initialPid || !gameId || activeProcesses.has(initialPid)) return;
 
   const name = gameName || gameId;
   const sessionDataPath = userDataPath();
-
-  activeProcesses.set(pid, {
+  const entry = {
     gameId,
     gameName: name,
     sessionDataPath,
     statsId,
-    startMs: Date.now()
-  });
+    startMs: Date.now(),
+    pid: initialPid
+  };
+  activeProcesses.set(initialPid, entry);
 
   console.log("[PROCESS START]", name);
 
@@ -163,34 +421,74 @@ function startProcessMonitor(pid, gameId, gameName, statsId = gameId) {
   discordRPC.setGamePresence(name);
   console.log("✅ CHAMADA FEITA COM SUCESSO!");
 
-  const interval = setInterval(() => {
-    let alive = false;
+  let monitoredPid = initialPid;
+  let deadSince = 0;
+  let checking = false;
+  // Dá dois ciclos para o poll descobrir um processo filho antes de encerrar a sessão.
+  const exitGraceMs = 6000;
 
+  const finish = () => {
+    clearInterval(interval);
+    const current = activeProcesses.get(initialPid);
+    if (!current) return;
+    activeProcesses.delete(initialPid);
+
+    const elapsed = Math.floor((Date.now() - current.startMs) / 1000);
+    console.log("[PROCESS END]", current.gameName, "Tempo:", elapsed);
+
+    const ud = current.sessionDataPath;
+    gameStats.stopPlaytime(ud, current.statsId);
+    recordGameSession(ud, current.gameId, elapsed, launcherSession);
+
+    // 🔴 Volta para presença do Launcher
     try {
-      process.kill(pid, 0);
-      alive = true;
+      discordRPC.setLauncherPresence();
     } catch (_) {}
+  };
 
-    if (!alive) {
-      clearInterval(interval);
-
-      const entry = activeProcesses.get(pid);
-      if (!entry) return;
-
-      activeProcesses.delete(pid);
-
-      const elapsed = Math.floor((Date.now() - entry.startMs) / 1000);
-
-      console.log("[PROCESS END]", entry.gameName, "Tempo:", elapsed);
-
-      const ud = entry.sessionDataPath;
-      gameStats.stopPlaytime(ud, entry.statsId);
-      recordGameSession(ud, entry.gameId, elapsed);
-
-      // 🔴 Volta para presença do Launcher
+  const interval = setInterval(async () => {
+    if (checking) return;
+    checking = true;
+    try {
+      let alive = false;
       try {
-        discordRPC.setLauncherPresence();
+        process.kill(monitoredPid, 0);
+        alive = true;
       } catch (_) {}
+      if (alive) {
+        deadSince = 0;
+        return;
+      }
+
+      if (launcherSession && gameOverlayManager.hasSession(launcherSession.id)) {
+        let activePid;
+        try {
+          activePid = await gameOverlayManager.getActiveGamePid(launcherSession.id);
+        } catch (_) {
+          // Win32 indisponível por um instante não significa que o jogo fechou.
+          return;
+        }
+
+        if (activePid && activePid !== monitoredPid) {
+          if (!attachGameOverlay(launcherSession, activePid)) return;
+          monitoredPid = activePid;
+          entry.pid = activePid;
+          deadSince = 0;
+          console.log("[PROCESS HANDOFF]", name, "PID:", activePid);
+          return;
+        }
+        // Se o mesmo PID ainda aparecer em uma janela morta, permite o grace abaixo;
+        // se um novo PID aparecer, o bloco anterior o adotará.
+      }
+
+      const now = Date.now();
+      if (!deadSince) deadSince = now;
+      if (now - deadSince < exitGraceMs) return;
+      finish();
+    } catch (error) {
+      console.error("[PROCESS MONITOR]", error);
+    } finally {
+      checking = false;
     }
   }, 3000);
   // Atualiza Discord Rich Presence
@@ -312,10 +610,11 @@ function registerExtensionsIpc() {
   });
 
   ipcMain.handle("ext:select-executable", async () => {
-    const r = await dialog.showOpenDialog(win, {
-      properties: ["openFile"],
-      filters: [{ name: "Executável", extensions: ["exe"] }],
-    });
+    const options = { properties: ["openFile"] };
+    if (process.platform !== "linux") {
+      options.filters = [{ name: "Executável", extensions: executableExtensions(process.platform) }];
+    }
+    const r = await dialog.showOpenDialog(win, options);
     if (r.canceled || !r.filePaths[0]) return { ok: false, canceled: true };
     return { ok: true, path: r.filePaths[0] };
   });
@@ -362,10 +661,15 @@ function registerExtensionsIpc() {
     }
   });
 
-  ipcMain.handle("ext:launch-item", async (_event, item) => {
+  ipcMain.handle("ext:launch-item", (_event, item) => serializeGameLaunch(async () => {
+    const launcherSession = createLauncherGameSession();
     try {
       if (!item || typeof item.path !== "string" || !["rom", "exe", "steam"].includes(item.type)) {
         return { ok: false, error: "Item inválido para execução." };
+      }
+      if (item.type === "steam") {
+        const canonicalPath = normalizeSteamUri(item.path);
+        if (canonicalPath) item = { ...item, path: canonicalPath };
       }
       const { emulators } = emulatorManager.loadEmulators(userDataPath());
       const payload = {
@@ -373,15 +677,66 @@ function registerExtensionsIpc() {
         type: item.type,
         name: item.displayName || item.name,
         emulatorId: typeof item.emulatorId === "string" ? item.emulatorId : undefined,
+        steamAppId: item.steamAppId == null ? undefined : String(item.steamAppId),
       };
-      const stopSteamMonitor = item.type === "steam" ? beginSteamMonitor(item) : null;
+      const launchEffects = await prepareGameLaunch();
+      const steamAppId = item.type === "steam" ? resolveSteamAppId(item.path, item.steamAppId) : null;
+      const steamGameName = item.displayName || item.name || item.title || null;
+      const processName = gameProcessName(item, emulators);
+      const pcsx2Game = item.type === "rom" && isPcsx2Game(item, emulators);
+      let overlayActive = Boolean(createGameOverlaySession(launcherSession, {
+        settings: launchEffects.settings,
+        assets: launchEffects.assets,
+        appId: steamAppId,
+        gameName: (steamAppId || pcsx2Game) ? steamGameName : null,
+        processName,
+        discoverByProcess: pcsx2Game,
+        onTimeout: (steamAppId || pcsx2Game) ? () => {
+          sendGameEffectsStop(item.gameId || gameDataIdFromPath(item.path));
+          restoreLauncherIfNoGames(launcherSession);
+        } : null
+      }));
+      let stopSteamMonitor = item.type === "steam" ? beginSteamMonitor(item, launcherSession) : null;
       let pid;
+      let overlayDiscoveryActive = false;
       try {
         pid = await launchItem(payload, emulators);
+        if (pid && !attachGameOverlay(launcherSession, pid, processName)) {
+          gameOverlayManager.stop(launcherSession.id);
+          overlayActive = false;
+        }
+        if (item.type === "steam" && !stopSteamMonitor) {
+          stopSteamMonitor = beginSteamMonitor(item, launcherSession);
+        }
       } catch (error) {
         stopSteamMonitor?.();
+        sendGameEffectsStop(item.gameId);
+        restoreLauncherIfNoGames(launcherSession);
         throw error;
       }
+      if (pcsx2Game && overlayActive && !pid) {
+        overlayDiscoveryActive = enableGameOverlayDiscovery(launcherSession);
+        if (!overlayDiscoveryActive) {
+          gameOverlayManager.stop(launcherSession.id);
+          overlayActive = false;
+        }
+      }
+      if (!pid && !stopSteamMonitor && overlayActive && item.type !== "steam" && !overlayDiscoveryActive) {
+        gameOverlayManager.stop(launcherSession.id);
+        overlayActive = false;
+      }
+      // Na Steam, a sessão pode estar aguardando a janela real mesmo sem PID
+      // ou log. O timeout da descoberta cuida da limpeza se nada abrir.
+      const hasGameMonitor = Boolean(pid || stopSteamMonitor || (steamAppId && overlayActive) || overlayDiscoveryActive);
+      sendGameEffectsStart(item.gameId || gameDataIdFromPath(item.path), {
+        persistent: hasGameMonitor,
+        settings: launchEffects.settings,
+        assets: launchEffects.assets,
+        introPlayed: true,
+        external: overlayActive
+      });
+      minimizeLauncherForGame(launcherSession);
+      if (!hasGameMonitor) scheduleLauncherRestoreFallback(launcherSession);
       // Inicia monitoramento de tempo de jogo
       if (pid) {
         // Busca o nome real da biblioteca (o renderer pode não enviar displayName)
@@ -398,16 +753,18 @@ function registerExtensionsIpc() {
         if (!gameId) gameId = gameDataIdFromPath(item.path);
         console.log("[launch] pid=", pid, "gameId=", gameId, "gameName=", gameName);
         const statsId = gameStats.generateGameId(item.path);
-        startProcessMonitor(pid, gameId, gameName, statsId);
+        startProcessMonitor(pid, gameId, gameName, statsId, launcherSession);
         // Registra no sistema de estatísticas
         gameStats.addOrUpdateGame(userDataPath(), { gameId: statsId, caminhoExe: item.path, nome: gameName });
         gameStats.startPlaytime(userDataPath(), statsId, pid);
       }
       return { ok: true, pid: pid || null };
     } catch (err) {
+      sendGameEffectsStop(item?.gameId);
+      restoreLauncherIfNoGames(launcherSession);
       return { ok: false, error: err.message };
     }
-  });
+  }));
 }
 
 function registerLibraryCoversIpc() {
@@ -614,7 +971,8 @@ function registerLibraryCoversIpc() {
 
 }
   // 🎮 Handler PCSX2 Launcher FINAL - FUNCIONANDO 100%
-  ipcMain.handle("pcsx2:launch", async (_event, isoPath) => {
+  ipcMain.handle("pcsx2:launch", (_event, isoPath) => serializeGameLaunch(async () => {
+    const launcherSession = createLauncherGameSession();
     try {
       if (!isoPath || typeof isoPath !== "string") {
         return { ok: false, error: "Caminho do jogo ISO não informado." };
@@ -624,72 +982,45 @@ function registerLibraryCoversIpc() {
         return { ok: false, error: "Arquivo ISO não encontrado no sistema." };
       }
 
-      // Procura automaticamente o PCSX2 nos locais padrão
-      const caminhosPossiveis = [
-        "C:\\Program Files (x86)\\PCSX2\\pcsx2.exe",
-        "C:\\Program Files\\PCSX2\\pcsx2.exe",
-        "C:\\PCSX2\\pcsx2.exe",
-        path.join(app.getPath("documents"), "PCSX2", "pcsx2.exe")
-      ];
-
-      let pcsx2Exe = null;
-      for (const caminho of caminhosPossiveis) {
-        if (fs.existsSync(caminho)) {
-          pcsx2Exe = caminho;
-          break;
-        }
-      }
-      
-const { ipcMain } = require("electron");
-const { execFile } = require("child_process");
-const fs = require("fs");
-const path = require("path");
-
-ipcMain.handle("open-pcsx2", async (_event, isoPath) => {
-  try {
-    // ✅ Verifica se o ISO existe
-    if (!fs.existsSync(isoPath)) {
-      console.error("ISO não encontrado:", isoPath);
-      return { ok: false, error: "ISO não encontrado." };
-    }
-
-    // ✅ Caminho do PCSX2 (ajuste conforme instalação)
-    const pcsx2Path = "C:\\Program Files\\PCSX2\\pcsx2.exe";
-    const cwd = path.dirname(pcsx2Path);
-
-    console.log("[PCSX2] Abrindo:", pcsx2Path, isoPath);
-
-    // ✅ Executa PCSX2 com o ISO
-    execFile(pcsx2Path, [isoPath], { cwd }, (err) => {
-      if (err) {
-        console.error("[PCSX2] Erro ao abrir:", err.message);
-      }
-    });
-
-    return { ok: true };
-  } catch (err) {
-    console.error("[PCSX2] Falha:", err.message);
-    return { ok: false, error: err.message };
-  }
-});
-
-
+      const pcsx2Exe = resolvePcsx2Executable();
       if (!pcsx2Exe) {
-        return { ok: false, error: "PCSX2 não está instalado no sistema." };
+        return { ok: false, error: "PCSX2 não encontrado neste PC. Configure o caminho em Ferramentas → Extensões." };
       }
 
       // ✅ CORREÇÃO MAIS IMPORTANTE: Diretório de trabalho é OBRIGATÓRIO
       const diretorioPcsx2 = path.dirname(pcsx2Exe);
+      const nomeJogo = path.basename(isoPath, path.extname(isoPath));
+      const gameId = gameDataIdFromPath(isoPath);
 
-      // ✅ Usa argumento oficial --fullboot para abrir jogo direto
-      const processo = spawn(pcsx2Exe, [ "--fullboot", isoPath ], {
+      // Abre a ISO diretamente: nem todas as versões aceitam --fullboot.
+      const launchEffects = await prepareGameLaunch();
+      let overlayActive = Boolean(createGameOverlaySession(launcherSession, {
+        settings: launchEffects.settings,
+        assets: launchEffects.assets,
+        processName: path.basename(pcsx2Exe),
+        gameName: nomeJogo,
+        discoverByProcess: true
+      }));
+      const processo = spawn(pcsx2Exe, [isoPath], {
         cwd: diretorioPcsx2,
         detached: true,
         stdio: "ignore",
-        windowsHide: true
+        windowsHide: false
       });
 
       processo.unref();
+      processo.once("error", () => {
+        sendGameEffectsStop(gameId);
+        restoreLauncherIfNoGames(launcherSession);
+      });
+      if (!processo.pid) {
+        restoreLauncherIfNoGames(launcherSession);
+        return { ok: false, error: "Não foi possível iniciar o PCSX2." };
+      }
+      if (!attachGameOverlay(launcherSession, processo.pid, path.basename(pcsx2Exe))) {
+        gameOverlayManager.stop(launcherSession.id);
+        overlayActive = false;
+      }
 
       // Verifica se o processo realmente abriu
       setTimeout(() => {
@@ -702,22 +1033,112 @@ ipcMain.handle("open-pcsx2", async (_event, isoPath) => {
       }, 1200);
 
       // Integra com sistema de tempo de jogo e Discord
-      const nomeJogo = path.basename(isoPath, path.extname(isoPath));
-      const gameId = gameDataIdFromPath(isoPath);
+      sendGameEffectsStart(gameId, {
+        settings: launchEffects.settings,
+        assets: launchEffects.assets,
+        introPlayed: true,
+        external: overlayActive
+      });
+      minimizeLauncherForGame(launcherSession);
       const statsId = gameStats.generateGameId(isoPath);
-      startProcessMonitor(processo.pid, gameId, nomeJogo, statsId);
+      startProcessMonitor(processo.pid, gameId, nomeJogo, statsId, launcherSession);
       gameStats.addOrUpdateGame(userDataPath(), { gameId: statsId, caminhoExe: isoPath, nome: nomeJogo });
       gameStats.startPlaytime(userDataPath(), statsId, processo.pid);
 
       return { ok: true, pid: processo.pid, emulator: pcsx2Exe };
     } catch (err) {
       console.error("[PCSX2] ERRO:", err);
+      restoreLauncherIfNoGames(launcherSession);
       return { ok: false, error: err.message };
     }
-  });
+  }));
+
+ipcMain.handle("open-pcsx2", (_event, isoPath) => serializeGameLaunch(async () => {
+  const launcherSession = createLauncherGameSession();
+  try {
+    // ✅ Verifica se o ISO existe
+    if (!fs.existsSync(isoPath)) {
+      console.error("ISO não encontrado:", isoPath);
+      return { ok: false, error: "ISO não encontrado." };
+    }
+
+    const pcsx2Path = resolvePcsx2Executable();
+    if (!pcsx2Path) {
+      return { ok: false, error: "PCSX2 não encontrado neste PC. Configure o caminho em Ferramentas → Extensões." };
+    }
+    const cwd = path.dirname(pcsx2Path);
+
+    console.log("[PCSX2] Abrindo:", pcsx2Path, isoPath);
+
+    // ✅ Executa PCSX2 com o ISO e acompanha os efeitos da sessão
+    const gameId = gameDataIdFromPath(isoPath);
+    const nomeJogo = path.basename(isoPath, path.extname(isoPath));
+    const launchEffects = await prepareGameLaunch();
+    let overlayActive = Boolean(createGameOverlaySession(launcherSession, {
+      settings: launchEffects.settings,
+      assets: launchEffects.assets,
+      processName: path.basename(pcsx2Path),
+      gameName: nomeJogo,
+      discoverByProcess: true
+    }));
+    const endSession = () => {
+      sendGameEffectsStop(gameId);
+      restoreLauncherIfNoGames(launcherSession);
+    };
+    const processo = spawn(pcsx2Path, [isoPath], {
+      cwd,
+      detached: true,
+      stdio: "ignore",
+      windowsHide: false
+    });
+    processo.unref();
+    processo.once("error", endSession);
+
+    if (!processo.pid) {
+      endSession();
+      return { ok: false, error: "Não foi possível iniciar o PCSX2." };
+    }
+    if (!attachGameOverlay(launcherSession, processo.pid, path.basename(pcsx2Path))) {
+      gameOverlayManager.stop(launcherSession.id);
+      overlayActive = false;
+    }
+    sendGameEffectsStart(gameId, {
+      settings: launchEffects.settings,
+      assets: launchEffects.assets,
+      introPlayed: true,
+      external: overlayActive
+    });
+    minimizeLauncherForGame(launcherSession);
+
+    const statsId = gameStats.generateGameId(isoPath);
+    startProcessMonitor(processo.pid, gameId, nomeJogo, statsId, launcherSession);
+    gameStats.addOrUpdateGame(userDataPath(), { gameId: statsId, caminhoExe: isoPath, nome: nomeJogo });
+    gameStats.startPlaytime(userDataPath(), statsId, processo.pid);
+
+    return { ok: true, pid: processo.pid, emulator: pcsx2Path };
+  } catch (err) {
+    console.error("[PCSX2] Falha:", err.message);
+    restoreLauncherIfNoGames(launcherSession);
+    return { ok: false, error: err.message };
+  }
+}));
 
 function registerGameDataIpc() {
   const ud = () => userDataPath();
+
+  ipcMain.handle("app:pick-game-file", async (_event, kind) => {
+    try {
+      const options = {
+        properties: ["openFile"],
+        ...(kind === "iso" ? { filters: [{ name: "Discos", extensions: ["iso", "bin", "cue"] }] } : {})
+      };
+      const result = await dialog.showOpenDialog(win, options);
+      if (result.canceled || !result.filePaths[0]) return { ok: false, canceled: true };
+      return { ok: true, path: result.filePaths[0] };
+    } catch (err) {
+      return { ok: false, error: err.message };
+    }
+  });
 
   // ===== COVERS DOWNLOAD =====
   ipcMain.handle("covers:download", async (_event, payload) => {
@@ -1118,15 +1539,26 @@ function registerMetadataIpc() {
             if (ok) patch.localCoverPath = destPath;
           }
 
-          const { gameIdFromPath } = require("./coversService");
-          const gameId = gameIdFromPath(it.path);
+          const { gameIdFromPath: getLegacyGameId } = require("./coversService");
+          const gameId = gameDataIdFromPath(it.path);
+          const legacyGameId = getLegacyGameId(it.path);
           const st = appState.ensureLoaded(root);
           if (!st.gameData) st.gameData = {};
-          if (!st.gameData[gameId]) st.gameData[gameId] = { playtime: 0, achievements: [], status: "nao-iniciado", favorite: false };
+          if (!st.gameData[gameId]) {
+            const previous = st.gameData[legacyGameId] || {};
+            st.gameData[gameId] = {
+              ...previous,
+              playtime: Number(previous.playtime) || 0,
+              achievements: previous.achievements || [],
+              status: previous.status || "nao-iniciado",
+              favorite: previous.favorite === true
+            };
+          }
           if (best.description) st.gameData[gameId].description = best.description;
           if (best.genre)       st.gameData[gameId].genre       = best.genre;
           if (best.releaseDate) st.gameData[gameId].releaseDate = best.releaseDate;
           if (best.rating)      st.gameData[gameId].rating      = best.rating;
+          if (best.ageRating)   st.gameData[gameId].ageRating   = best.ageRating;
           if (best.platform)    st.gameData[gameId].platform    = best.platform;
           if (best.developer)   st.gameData[gameId].developer   = best.developer;
 
@@ -1288,6 +1720,69 @@ function registerScreenshotIpc() {
   });
 }
 
+async function requestGameExit(sessionId) {
+  if (!gameOverlayManager.hasSession(sessionId)) {
+    return { ok: false, error: "Sessão de jogo não encontrada." };
+  }
+
+  const options = {
+    type: "warning",
+    title: "Sair do jogo",
+    message: "Deseja realmente sair do jogo?",
+    detail: "O jogo será fechado após a confirmação.",
+    buttons: ["Cancelar", "Sair do jogo"],
+    defaultId: 0,
+    cancelId: 0,
+    noLink: true
+  };
+  const owner = gameOverlayManager.getExitButtonWindow?.(sessionId);
+  const { response } = owner
+    ? await dialog.showMessageBox(owner, options)
+    : await dialog.showMessageBox(options);
+  if (response !== 1) return { ok: false, canceled: true };
+
+  const result = await gameOverlayManager.exitSession(sessionId);
+  // WM_CLOSE é apenas uma solicitação: o processo pode continuar aberto.
+  // O monitoramento normal faz a limpeza; no fallback forçado podemos restaurar
+  // o launcher imediatamente, pois o processo já foi sinalizado para encerrar.
+  if (result.ok && result.forced === true) {
+    const session = [...launcherGameSessions].find(item => String(item.id) === String(sessionId));
+    if (session) restoreLauncherIfNoGames(session);
+  }
+  return result;
+}
+
+function registerEffectsIpc() {
+  ipcMain.handle("game-exit:request", async (_event, sessionId) => {
+    try {
+      return await requestGameExit(sessionId);
+    } catch (err) {
+      return { ok: false, error: err.message };
+    }
+  });
+
+  ipcMain.handle("game:intro-finished", (_event, requestId) => {
+    finishGameIntroRequest(requestId);
+    return { ok: true };
+  });
+
+  ipcMain.handle("effects:get-settings", () => {
+    try {
+      return { ok: true, settings: effectsSettings.loadSettings(userDataPath()) };
+    } catch (err) {
+      return { ok: false, error: err.message };
+    }
+  });
+
+  ipcMain.handle("effects:set-settings", (_event, settings) => {
+    try {
+      return { ok: true, settings: effectsSettings.saveSettings(userDataPath(), settings) };
+    } catch (err) {
+      return { ok: false, error: err.message };
+    }
+  });
+}
+
 function registerWindowIpc() {
   const VALID_SIZES = {
     "640x480":   [640,  480],
@@ -1363,12 +1858,10 @@ function registerSteamIpc() {
     try {
       const ud = userDataPath();
       const state = appState.ensureLoaded(ud);
-      const before = state.library.items.length;
-      state.library.items = state.library.items.filter(item =>
-        item.type === "steam" || item.extension === ".steam"
-      );
+      const removed = state.library.items.length;
+      state.library.items = [];
       appState.saveNow(ud);
-      return { ok: true, removed: before - state.library.items.length };
+      return { ok: true, removed };
     } catch (err) {
       return { ok: false, error: err.message };
     }
@@ -1576,32 +2069,51 @@ ipcMain.handle("auth:sign-out", async (_event, encryptedSession) => {
 }
 
 function registerCommunityIpc() {
-  async function withCommunitySession(encryptedSession, operation) {
+  async function withCommunitySession(encryptedSession, operation, onRefreshed) {
     const restored = await supabaseAuth.restoreSession(encryptedSession);
+    if (restored.encryptedSession) onRefreshed?.(restored.encryptedSession);
     if (!restored.ok || !restored.user?.id || !restored.session?.access_token) {
       throw new Error("Entre na sua conta online para usar a comunidade.");
     }
     return operation(restored.session.access_token, restored.user);
   }
 
-  ipcMain.handle("community:list", async (_event, encryptedSession) => {
-    try {
-      const posts = await withCommunitySession(encryptedSession, token => communityStore.getPosts(token));
-      return { ok: true, posts };
-    } catch (err) { return { ok: false, error: err.message }; }
+  const communityResponse = (refreshedSession, payload) => ({
+    ...payload,
+    ...(refreshedSession ? { encryptedSession: refreshedSession } : {})
   });
-  ipcMain.handle("community:create", async (_event, encryptedSession, post) => {
-    try {
-      const created = await withCommunitySession(encryptedSession, (token, user) => communityStore.createPost(token, user, post));
-      return { ok: true, post: created };
-    } catch (err) { return { ok: false, error: err.message }; }
-  });
-  ipcMain.handle("community:delete", async (_event, encryptedSession, id) => {
-    try {
-      await withCommunitySession(encryptedSession, (token, user) => communityStore.deletePost(token, id, user));
-      return { ok: true };
-    } catch (err) { return { ok: false, error: err.message }; }
-  });
+
+  const handleCommunity = (channel, operation, format) => {
+    ipcMain.handle(channel, async (_event, encryptedSession, ...args) => {
+      let refreshedSession = null;
+      try {
+        const data = await withCommunitySession(
+          encryptedSession,
+          (token, user) => operation(token, user, ...args),
+          session => { refreshedSession = session; }
+        );
+        return communityResponse(refreshedSession, format(data));
+      } catch (err) {
+        return communityResponse(refreshedSession, { ok: false, error: err.message });
+      }
+    });
+  };
+
+  handleCommunity(
+    "community:list",
+    token => communityStore.getPosts(token),
+    posts => ({ ok: true, posts })
+  );
+  handleCommunity(
+    "community:create",
+    (token, user, post) => communityStore.createPost(token, user, post),
+    post => ({ ok: true, post })
+  );
+  handleCommunity(
+    "community:delete",
+    (token, user, id) => communityStore.deletePost(token, id),
+    () => ({ ok: true })
+  );
 }
 
 function registerMetadataManagerIpc() {
@@ -1745,6 +2257,7 @@ app.whenReady().then(() => {
   registerAuthIpc();
   registerCommunityIpc();
   registerScreenshotIpc();
+  registerEffectsIpc();
   registerWindowIpc();
   registerRecordingIpc();
   registerSteamIpc();
@@ -1784,6 +2297,8 @@ app.whenReady().then(() => {
   });
 
   win.setMenu(null);
+  gameOverlayManager.setLauncherHandle(win.getNativeWindowHandle());
+  win.on("closed", () => gameOverlayManager.disposeAll());
 
   // Carrega intro.html primeiro, depois vai para profiles.html
   win.loadFile("intro.html");
@@ -1838,6 +2353,7 @@ app.whenReady().then(() => {
 });
 
 app.on("before-quit", () => {
+  gameOverlayManager.disposeAll();
   try {
     appState.saveNow(userDataPath());
   } catch (_) {}

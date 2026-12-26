@@ -1,0 +1,36 @@
+name: Build Linux AppImage
+
+on:
+  workflow_dispatch: {}
+  push:
+    branches:
+      - vibe/suporte-linux
+
+permissions:
+  contents: read
+
+jobs:
+  build-appimage:
+    runs-on: ubuntu-latest
+    steps:
+      - name: CHECK OUT REPOSITORY
+        uses: actions/checkout@v4
+
+      - name: SET UP NODE
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: INSTALL DEPENDENCIES
+        run: npm ci
+
+      - name: BUILD APPIMAGE
+        run: npm run build -- --linux AppImage
+
+      - name: UPLOAD APPIMAGE
+        uses: actions/upload-artifact@v4
+        with:
+          name: eclipse-7-linux-appimage
+          path: dist/*.AppImage
+          if-no-files-found: error

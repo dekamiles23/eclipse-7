@@ -1,6 +1,7 @@
 const fs = require("fs");
 const path = require("path");
 const os = require("os");
+const { execFileSync } = require("child_process");
 
 /**
  * Detecta o caminho de instalação da Steam
@@ -8,6 +9,7 @@ const os = require("os");
 function detectSteamPath() {
   const platform = os.platform();
   const possiblePaths = [];
+  if (process.env.STEAM_PATH) possiblePaths.push(process.env.STEAM_PATH);
 
   if (platform === "win32") {
     possiblePaths.push(
@@ -31,6 +33,28 @@ function detectSteamPath() {
     if (fs.existsSync(p)) return p;
   }
 
+  if (platform === "win32") {
+    const candidates = [];
+    try {
+      const executable = execFileSync("powershell.exe", [
+        "-NoProfile", "-NonInteractive", "-Command",
+        "Get-Process -Name steam -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty Path"
+      ], { encoding: "utf8", windowsHide: true, timeout: 3000 }).trim();
+      if (executable) candidates.push(path.dirname(executable));
+    } catch (_) {}
+
+    try {
+      const output = execFileSync("reg", [
+        "query", "HKCU\\Software\\Valve\\Steam", "/v", "SteamPath"
+      ], { encoding: "utf8", windowsHide: true, timeout: 3000 });
+      const match = output.match(/SteamPath\s+REG_\w+\s+(.+)/i);
+      if (match) candidates.push(match[1].trim());
+    } catch (_) {}
+
+    for (const candidate of candidates) {
+      if (candidate && fs.existsSync(candidate)) return path.normalize(candidate);
+    }
+  }
   return null;
 }
 

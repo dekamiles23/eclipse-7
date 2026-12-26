@@ -29,11 +29,51 @@
 
 // ===================== PERFIL SINCRONIZADO =====================
 const PROFILE_KEY = 'sagile_profile';
+let editingPresence = null;
+
+function normalizePresence(value) {
+    const key = String(value || '').trim().toLowerCase().replace(/[\s-]+/g, '_');
+    const aliases = {
+        online: 'online', active: 'online', disponivel: 'online', disponível: 'online',
+        away: 'away', ausente: 'away', idle: 'away',
+        dnd: 'dnd', do_not_disturb: 'dnd', nao_perturbar: 'dnd', não_perturbar: 'dnd',
+        invisible: 'invisible', invisivel: 'invisible', offline: 'offline'
+    };
+    return aliases[key] || null;
+}
 
 function getProfile() {
+    const defaults = { name: 'RODRIGO', avatar: null, presence: 'online' };
     try {
-        return JSON.parse(localStorage.getItem(PROFILE_KEY)) || { name: 'RODRIGO', avatar: null };
-    } catch { return { name: 'RODRIGO', avatar: null }; }
+        const saved = JSON.parse(localStorage.getItem(PROFILE_KEY)) || {};
+        return { ...defaults, ...saved, presence: normalizePresence(saved.presence) || 'online' };
+    } catch {
+        return { ...defaults };
+    }
+}
+
+function renderPresencePicker() {
+    const selected = editingPresence || getProfile().presence || 'online';
+    document.querySelectorAll('#presencePicker [data-presence]').forEach(button => {
+        const active = button.dataset.presence === selected;
+        button.classList.toggle('active', active);
+        button.setAttribute('aria-pressed', String(active));
+        button.setAttribute('aria-checked', String(active));
+    });
+}
+
+function selectPresenceOption(value) {
+    editingPresence = normalizePresence(value) || 'online';
+    renderPresencePicker();
+}
+
+async function syncPresenceOnline(presence, refresh = true) {
+    const session = localStorage.getItem('eclipse7_supabase_session');
+    if (!session || !window.sagileExtensions?.socialPresence) return;
+
+    const result = await window.sagileExtensions.socialPresence(session, presence);
+    if (!result?.ok) throw new Error(result?.error || 'Não foi possível sincronizar a presença.');
+    if (refresh && typeof refreshSocial === 'function') await refreshSocial();
 }
 
 function saveProfileData(data) {
@@ -58,6 +98,7 @@ function applyProfileToPage() {
     }
     const nameInput = document.getElementById('profileName');
     if (nameInput) nameInput.value = profile.name;
+    renderPresencePicker();
 }
 
 // ===================== FECHAMENTO GRADUAL DO ECLIPSE-7 =====================
@@ -92,7 +133,11 @@ if (window.sagileWindow) {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+    editingPresence = getProfile().presence;
     applyProfileToPage();
+    if (localStorage.getItem('eclipse7_supabase_session') && window.sagileExtensions?.socialPresence) {
+        syncPresenceOnline(editingPresence, false).catch(() => {});
+    }
     renderHomeLibrary();
     updateCarousel();
     const refreshLibraryViews = () => {
@@ -147,7 +192,9 @@ function closeModal(id) {
 // ===================== EDITAR PERFIL =====================
 function editProfile(event) {
     if (event) event.preventDefault();
+    editingPresence = getProfile().presence;
     applyProfileToPage();
+    renderPresencePicker();
     openModal('editProfileModal');
 
     // Setup avatar picker
@@ -186,10 +233,18 @@ async function saveProfile() {
     }
     if (name) profile.name = name.toUpperCase();
     if (preview && preview.src && !preview.src.endsWith('undefined')) profile.avatar = preview.src;
+    profile.presence = normalizePresence(editingPresence || profile.presence) || 'online';
+    editingPresence = profile.presence;
     saveProfileData(profile);
     applyProfileToPage();
     if (typeof window.syncProfileAvatar === 'function') window.syncProfileAvatar();
     closeEditProfileModal();
+
+    try {
+        await syncPresenceOnline(profile.presence);
+    } catch (err) {
+        showToast(`Perfil salvo, mas a presença online não foi atualizada: ${err.message}`, 'error');
+    }
 }
 
 // ===================== EDITAR STATUS =====================
@@ -1162,15 +1217,52 @@ function renderHomeLibrary() {
     });
 }
 
+async function openQuickGamePicker(kind) {
+    if (!window.sagileExtensions?.pickGameFile) {
+        alert('Erro ao abrir: a integração do programa não está disponível. Recarregue o Eclipse-7.');
+        return;
+    }
+    try {
+        const result = await window.sagileExtensions.pickGameFile(kind);
+        if (!result?.ok || !result.path) return;
+        const filePath = result.path;
+        const name = filePath.replaceAll('\\', '/').split('/').pop();
+        const extension = name.includes('.') ? `.${name.split('.').pop().toLowerCase()}` : '';
+        const type = extension === '.steam' ? 'steam' : extension === '.exe' && kind !== 'iso' ? 'exe' : 'rom';
+        const item = { path: filePath, type, extension, displayName: name };
+        let compatibles = [];
+        if (type === 'rom') {
+            const emuResult = await window.sagileExtensions.getEmulators?.();
+            const emulators = emuResult?.ok ? emuResult.data?.emulators || [] : [];
+            compatibles = emulators.filter(em => Array.isArray(em.supportedExtensions) &&
+                em.supportedExtensions.some(ext => (ext.startsWith('.') ? ext : '.' + ext).toLowerCase() === extension));
+        }
+        launchLibraryItem(item, compatibles);
+    } catch (error) {
+        alert('Erro ao abrir: ' + error.message);
+    }
+}
+
 function launchLibraryItem(item, compatibles) {
-  if (!window.sagileExtensions) return;
+  if (!window.sagileExtensions || typeof window.sagileExtensions.launchItem !== 'function') {
+    alert('Erro ao abrir: a integração do programa não está disponível. Recarregue o Eclipse-7.');
+    return;
+  }
 
   const ext = (item.extension || '').toLowerCase();
 
   // 🔒 INTERCEPTAÇÃO ABSOLUTA NO HANDLER PRINCIPAL DE CLIQUE
   if (ext === ".steam" || item.type === "steam") {
-    const gameId = window.GameData.gameIdFromItem(item);
-    window.sagileExtensions.launchItem({ path: item.path, type: 'steam', gameId, displayName: item.displayName })
+    const gameId = window.GameData?.gameIdFromItem(item) || item.gameId || '';
+    window.sagileExtensions.launchItem({
+      path: item.path,
+      type: 'steam',
+      gameId,
+      displayName: item.displayName,
+      title: item.title,
+      extension: item.extension,
+      steamAppId: item.steamAppId
+    })
       .then(result => { if (!result.ok) alert('Erro ao abrir: ' + result.error); })
       .catch(error => alert('Erro ao abrir: ' + error.message));
     return;
@@ -1182,7 +1274,11 @@ function launchLibraryItem(item, compatibles) {
         const displayName = item.displayName || item.title || item.path.split(/[\\/]/).pop();
         window.sagileExtensions.launchItem({ ...payload, gameId, displayName })
             .then(r => {
-                if (r && r.ok && typeof showGameLaunchNotif === 'function') {
+                if (!r?.ok) {
+                    alert('Erro ao abrir: ' + (r?.error || 'Falha ao abrir o jogo.'));
+                    return;
+                }
+                if (typeof showGameLaunchNotif === 'function') {
                     showGameLaunchNotif(item);
                 }
             })
@@ -1273,7 +1369,7 @@ function salvarNovoJogo() {
     if (!window.sagileExtensions) { alert('Função disponível apenas no app Electron.'); return; }
 
     const extMatch = execPath.match(/\.([^.\\/]+)$/);
-    const ext = extMatch ? '.' + extMatch[1].toLowerCase() : '.exe';
+    const ext = extMatch ? '.' + extMatch[1].toLowerCase() : '';
     const capaPreview = document.getElementById('capaPreview');
     const capaPath = capaPreview?.dataset.path || null;
     const capaUrl  = capaPreview?.dataset.url  || null;
@@ -1413,12 +1509,14 @@ async function extAddSingleExeToLibrary() {
         
         // 2. Adicionar o item diretamente
         const fileName = exePath.split(/[\\/]/).pop();
-        const displayName = fileName.replace('.exe', '').replace(/_/g, ' ').replace(/-/g, ' ');
+        const extMatch = exePath.match(/\.([^.\\/]+)$/);
+        const extension = extMatch ? `.${extMatch[1].toLowerCase()}` : '';
+        const displayName = fileName.replace(/\.[^/.]+$/, '').replace(/_/g, ' ').replace(/-/g, ' ');
         
         const newItem = {
             path: exePath,
             type: 'exe',
-            extension: '.exe',
+            extension,
             displayName: displayName,
             title: displayName,
             hidden: false
@@ -1558,16 +1656,16 @@ function clearCarouselGames() {
     document.querySelectorAll('.cover-tile-dynamic').forEach(el => el.remove());
 }
 
-// ✅ BOTÃO 1: LIMPAR BIBLIOTECA ESCANEADA (apenas ROMs e EXEs, mantém Steam)
+// ✅ BOTÃO 1: LIMPAR BIBLIOTECA ESCANEADA (inclui registros da Steam)
 function clearScannedLibrary() {
-    if (!confirm('Limpar a biblioteca escaneada?\n\n✅ Remove apenas jogos ROMs e .exe\n✅ JOGOS DA STEAM SERÃO MANTIDOS\n\nOs arquivos originais não serão apagados do computador.')) return;
+    if (!confirm('Limpar a biblioteca escaneada?\n\n✅ Remove jogos ROMs, .exe e da Steam\n✅ OS REGISTROS DA STEAM TAMBÉM SERÃO REMOVIDOS\n\nOs arquivos e a instalação dos jogos na Steam não serão apagados.')) return;
     if (!window.sagileExtensions || !window.sagileExtensions.clearScannedLibrary) return;
 
     window.sagileExtensions.clearScannedLibrary().then(r => {
         if (r.ok) {
             renderHomeLibrary();
             updateCarousel();
-            showToast(`✅ ${r.removed} jogos escaneados removidos. Jogos da Steam mantidos.`, 'success');
+            showToast(`✅ ${r.removed} registro(s) removidos da biblioteca.`, 'success');
         } else {
             showToast('Erro ao limpar biblioteca: ' + r.error, 'error');
         }
@@ -2067,7 +2165,7 @@ window.salvarNovoJogo = async function() {
     if (!window.sagileExtensions) { alert('Função disponível apenas no app Electron.'); return; }
 
     const extMatch = execPath.match(/\.([^.\\/]+)$/);
-    const ext = extMatch ? '.' + extMatch[1].toLowerCase() : '.exe';
+    const ext = extMatch ? '.' + extMatch[1].toLowerCase() : '';
     const capaPreview = document.getElementById('capaPreview');
     const capaPath = capaPreview?.dataset.path || null;
     const capaUrl  = capaPreview?.dataset.url  || null;

@@ -14,6 +14,7 @@ const extIpc = {
   findExecutables: (folderPath) => ipcRenderer.invoke("ext:find-executables", folderPath),
   getLibrary: () => ipcRenderer.invoke("ext:get-library"),
   launchItem: (item) => ipcRenderer.invoke("ext:launch-item", item),
+  openPcsx2: (isoPath) => ipcRenderer.invoke("open-pcsx2", isoPath),
   resolveRaCovers: (payload) => ipcRenderer.invoke("ra:resolve-covers", payload),
   getRaRecentAchievements: (payload) => ipcRenderer.invoke("ra:get-recent-achievements", payload),
   toFileUrl: (filePath) => ipcRenderer.invoke("lib:to-file-url", filePath),
@@ -39,16 +40,40 @@ const extIpc = {
   getGameData: () => ipcRenderer.invoke("gamedata:get"),
   setGameData: (payload) => ipcRenderer.invoke("gamedata:set", payload),
   resetGameData: () => ipcRenderer.invoke("gamedata:reset"),
+  getEffectsSettings: () => ipcRenderer.invoke("effects:get-settings"),
+  setEffectsSettings: settings => ipcRenderer.invoke("effects:set-settings", settings),
+  finishGameIntro: requestId => ipcRenderer.invoke("game:intro-finished", requestId),
   // App info
   isDevMode: () => ipcRenderer.invoke("app:is-dev"),
   getAppVersion: () => ipcRenderer.invoke("app:get-version"),
   pickVideo: () => ipcRenderer.invoke("app:pick-video"),
+  pickGameFile: kind => ipcRenderer.invoke("app:pick-game-file", kind),
   pickPlugin: () => ipcRenderer.invoke("app:pick-plugin"),
   // Eventos
   onGameSessionEnded: (cb) => {
     const fn = (_e, data) => cb(data);
     ipcRenderer.on("game:session-ended", fn);
     return () => ipcRenderer.removeListener("game:session-ended", fn);
+  },
+  onGameEffectsStart: (cb) => {
+    const fn = (_e, data) => cb(data);
+    ipcRenderer.on("game:effects-start", fn);
+    return () => ipcRenderer.removeListener("game:effects-start", fn);
+  },
+  onGameEffectsStop: (cb) => {
+    const fn = (_e, data) => cb(data);
+    ipcRenderer.on("game:effects-stop", fn);
+    return () => ipcRenderer.removeListener("game:effects-stop", fn);
+  },
+  onGameIntroRequest: (cb) => {
+    const fn = (_e, data) => cb(data);
+    ipcRenderer.on("game:intro-request", fn);
+    return () => ipcRenderer.removeListener("game:intro-request", fn);
+  },
+  onGameIntroCancel: (cb) => {
+    const fn = (_e, data) => cb(data);
+    ipcRenderer.on("game:intro-cancel", fn);
+    return () => ipcRenderer.removeListener("game:intro-cancel", fn);
   },
   onLibraryUpdated: (cb) => {
     const fn = () => cb();
@@ -113,13 +138,27 @@ const extIpc = {
   getAllTags: () => ipcRenderer.invoke("metadata-manager:get-tags"),
 };
 
+const ONLINE_SESSION_KEY = "eclipse7_supabase_session";
+
+async function invokeWithSessionSync(channel, ...args) {
+  const result = await ipcRenderer.invoke(channel, ...args);
+  if (result?.encryptedSession) {
+    try {
+      localStorage.setItem(ONLINE_SESSION_KEY, result.encryptedSession);
+    } catch (_) {}
+  }
+  return result;
+}
+
 contextBridge.exposeInMainWorld("sagileExtensions", {
 checkSupabaseConnection: () => ipcRenderer.invoke("social:check-supabase"),
-socialState: session => ipcRenderer.invoke("social:state", session),
-socialRequest: (session, code) => ipcRenderer.invoke("social:request", session, code),
-socialRespond: (session, id, accept) => ipcRenderer.invoke("social:respond", session, id, accept),
-socialMessages: (session, id) => ipcRenderer.invoke("social:messages", session, id),
-socialSend: (session, id, body) => ipcRenderer.invoke("social:send", session, id, body),
+socialState: session => invokeWithSessionSync("social:state", session),
+socialPresence: (session, presence) => invokeWithSessionSync("social:presence", session, presence),
+socialHeartbeat: session => invokeWithSessionSync("social:heartbeat", session),
+socialRequest: (session, code) => invokeWithSessionSync("social:request", session, code),
+socialRespond: (session, id, accept) => invokeWithSessionSync("social:respond", session, id, accept),
+socialMessages: (session, id) => invokeWithSessionSync("social:messages", session, id),
+socialSend: (session, id, body) => invokeWithSessionSync("social:send", session, id, body),
   getEmulators: extIpc.loadEmulators,
   saveEmulators: extIpc.saveEmulators,
   selectFolder: extIpc.selectFolder,
@@ -129,6 +168,7 @@ socialSend: (session, id, body) => ipcRenderer.invoke("social:send", session, id
   findExecutables: extIpc.findExecutables,
   getLibrary: extIpc.getLibrary,
   launchItem: extIpc.launchItem,
+  openPcsx2: extIpc.openPcsx2,
   resolveRaCovers: extIpc.resolveRaCovers,
   getRaRecentAchievements: extIpc.getRaRecentAchievements,
   toFileUrl: extIpc.toFileUrl,
@@ -144,11 +184,19 @@ socialSend: (session, id, body) => ipcRenderer.invoke("social:send", session, id
   getGameData: extIpc.getGameData,
   setGameData: extIpc.setGameData,
   resetGameData: extIpc.resetGameData,
+  getEffectsSettings: extIpc.getEffectsSettings,
+  setEffectsSettings: extIpc.setEffectsSettings,
+  finishGameIntro: extIpc.finishGameIntro,
   isDevMode: extIpc.isDevMode,
   getAppVersion: extIpc.getAppVersion,
   pickVideo: extIpc.pickVideo,
+  pickGameFile: extIpc.pickGameFile,
   pickPlugin: extIpc.pickPlugin,
   onGameSessionEnded: extIpc.onGameSessionEnded,
+  onGameEffectsStart: extIpc.onGameEffectsStart,
+  onGameEffectsStop: extIpc.onGameEffectsStop,
+  onGameIntroRequest: extIpc.onGameIntroRequest,
+  onGameIntroCancel: extIpc.onGameIntroCancel,
   onLibraryUpdated: extIpc.onLibraryUpdated,
   downloadCovers: extIpc.downloadCovers,
   getCoverPlatforms: extIpc.getCoverPlatforms,
@@ -224,11 +272,11 @@ socialSend: (session, id, body) => ipcRenderer.invoke("social:send", session, id
   authSignIn: (email, password) => ipcRenderer.invoke("auth:sign-in", { email, password }),
   authSignOut: (encryptedSession) => ipcRenderer.invoke("auth:sign-out", encryptedSession),
   authGetSession: (accessToken) => ipcRenderer.invoke("auth:get-session", accessToken),
-  authCheckStatus: (encryptedSession) => ipcRenderer.invoke("auth:check-status", encryptedSession),
-  authRestoreSession: (encryptedSession) => ipcRenderer.invoke("auth:restore-session", encryptedSession),
-  communityList: encryptedSession => ipcRenderer.invoke("community:list", encryptedSession),
-  communityCreate: (encryptedSession, post) => ipcRenderer.invoke("community:create", encryptedSession, post),
-  communityDelete: (encryptedSession, id) => ipcRenderer.invoke("community:delete", encryptedSession, id),
+  authCheckStatus: (encryptedSession) => invokeWithSessionSync("auth:check-status", encryptedSession),
+  authRestoreSession: (encryptedSession) => invokeWithSessionSync("auth:restore-session", encryptedSession),
+  communityList: encryptedSession => invokeWithSessionSync("community:list", encryptedSession),
+  communityCreate: (encryptedSession, post) => invokeWithSessionSync("community:create", encryptedSession, post),
+  communityDelete: (encryptedSession, id) => invokeWithSessionSync("community:delete", encryptedSession, id),
 
   // 🔴 Remover jogo DEFINITIVAMENTE editando o JSON diretamente
   removeGameDirectly: (gamePath) => ipcRenderer.invoke("game:remove-directly", gamePath),
@@ -238,8 +286,6 @@ socialSend: (session, id, body) => ipcRenderer.invoke("social:send", session, id
   removeAllGames: () => ipcRenderer.invoke("library:remove-all"),
 
 });
-
-openPcsx2: (isoPath) => ipcRenderer.invoke("open-pcsx2", isoPath),
 
 contextBridge.exposeInMainWorld("api", extIpc);
 

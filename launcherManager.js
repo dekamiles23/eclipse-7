@@ -2,9 +2,13 @@ console.log("🚀 launchermanager carregado");
 
 const { setGamePresence, setLauncherPresence } = require("./discordRPC");
 const path = require("path");
-const { execFile } = require("child_process");
+const { execFile, spawn } = require("child_process");
+const fs = require("fs");
 const { shell } = require("electron");
-const { findEmulatorsForExtension } = require("./emulatorManager");
+const { findEmulatorsForExtension, isPcsx2Emulator } = require("./emulatorManager");
+const { normalizeSteamUri, resolveSteamAppId, isSteamPath } = require("./steamUri");
+const { detectSteamPath } = require("./steamService");
+const { isProcessRunning, isDirectExecutable, resolveSteamExecutable } = require("./platformSupport");
 
 let activeGameMonitor = null;
 let currentActiveGame = null;
@@ -30,19 +34,15 @@ function monitorGameProcess(pid, gameName) {
 
   activeGameMonitor = setInterval(() => {
     try {
-      // Verifica se processo ainda está rodando (Windows)
-      execFile('tasklist', ['/FI', `PID eq ${pid}`, '/NH'], (err, stdout) => {
-        const isRunning = stdout && stdout.includes(String(pid));
+      // Verifica se o processo ainda está rodando em Windows ou Linux.
+      if (!isProcessRunning(pid)) {
+        clearInterval(activeGameMonitor);
+        activeGameMonitor = null;
+        currentActiveGame = null;
 
-        if (!isRunning) {
-          clearInterval(activeGameMonitor);
-          activeGameMonitor = null;
-          currentActiveGame = null;
-
-          console.log(`[launcher] Jogo fechado, voltando para presença do launcher`);
-          setLauncherPresence();
-        }
-      });
+        console.log(`[launcher] Jogo fechado, voltando para presença do launcher`);
+        setLauncherPresence();
+      }
     } catch (e) {
       clearInterval(activeGameMonitor);
       activeGameMonitor = null;
@@ -74,28 +74,54 @@ function execFileDetachedWithPid(file, args, extraOptions = {}) {
 // ==============================================
 // EXECUÇÃO STEAM
 // ==============================================
-async function executarSteam(targetPath, gameName) {
-  console.log("[launcher] Executando via Steam:", targetPath);
-
-  const uriMatch = /^steam:\/\/(?:run|rungameid)\/(\d+)\/?$/i.exec(targetPath);
-  const appId = uriMatch ? uriMatch[1] : path.basename(targetPath, path.extname(targetPath)).trim();
-
-  if (appId && /^\d+$/.test(appId)) {
-    console.log(`[launcher] Steam AppID válido: ${appId}`);
-
-    // Steam não retorna PID, então não temos monitoramento automático
-    currentActiveGame = gameName;
-
-    // ✅ Atualiza Discord Rich Presence também para jogos Steam
-    console.log("🎮 ATUALIZANDO DISCORD PARA JOGO STEAM:", gameName);
-    setGamePresence(gameName);
-    
-    await shell.openExternal(`steam://rungameid/${appId}`);
-  } else {
-    throw new Error("AppID Steam inválido.");
+async function launchSteamWithExecutable(appId) {
+  const steamPath = detectSteamPath();
+  const executable = resolveSteamExecutable(steamPath, process.platform, process.env);
+  if (!executable || (process.platform === "win32" && !fs.existsSync(executable))) {
+    throw new Error("Steam executável não encontrado.");
   }
 
+  const child = spawn(executable, ["-applaunch", String(appId)], {
+    detached: true,
+    stdio: "ignore",
+    ...(process.platform === "win32" ? { windowsHide: true } : {})
+  });
+  child.unref();
+  await new Promise((resolve, reject) => {
+    child.once("spawn", resolve);
+    child.once("error", reject);
+  });
+}
+
+async function executarSteam(targetPath, gameName, steamAppId) {
+  console.log("[launcher] Executando via Steam:", targetPath);
+
+  const canonicalUri = normalizeSteamUri(targetPath);
+  const appId = resolveSteamAppId(canonicalUri || targetPath, steamAppId);
+  if (!appId) throw new Error("AppID Steam inválido.");
+
+  console.log(`[launcher] Steam AppID válido: ${appId}`);
+  currentActiveGame = gameName;
+  console.log("🎮 ATUALIZANDO DISCORD PARA JOGO STEAM:", gameName);
+  setGamePresence(gameName);
+
+  try {
+    await shell.openExternal(`steam://rungameid/${appId}`);
+  } catch (error) {
+    console.warn("[launcher] Protocolo Steam indisponível; usando o executável da Steam.", error.message);
+    await launchSteamWithExecutable(appId);
+  }
   return null;
+}
+
+function getEmulatorLaunchArgs(emu, targetPath) {
+  const identity = [emu.id, emu.name, emu.executablePath].join(' ').toLowerCase();
+  // Algumas versões do PCSX2 não aceitam --fullboot; a ISO pode ser aberta
+  // diretamente pelo caminho, sem parâmetros adicionais.
+  if (isPcsx2Emulator(emu)) return [targetPath];
+  if (identity.includes('duckstation')) return ['-run', targetPath];
+  if (identity.includes('dolphin')) return ['-e', targetPath];
+  return [targetPath];
 }
 
 // ==============================================
@@ -105,21 +131,25 @@ async function launchItem(item, emulators) {
   console.log("🧪 DEBUG ITEM:", item);
 
   const rawPath = String(item.path);
-  const targetPath = /^steam:\/\//i.test(rawPath) ? rawPath : path.normalize(rawPath);
-  const ext = path.extname(targetPath).toLowerCase();
+  const ext = path.extname(rawPath).toLowerCase();
+  const steamItem = item.type === "steam" || ext === ".steam" || isSteamPath(rawPath);
+  const targetPath = steamItem ? rawPath : path.normalize(rawPath);
   const gameName = item.name || path.basename(item.path);
 
   // ==========================================
   // STEAM
   // ==========================================
-  if (ext === ".steam" || item.type === "steam" || targetPath.startsWith("steam://")) {
-    return await executarSteam(targetPath, gameName);
+  if (steamItem) {
+    return await executarSteam(targetPath, gameName, item.steamAppId);
   }
 
   // ==========================================
   // EXE DIRETO
   // ==========================================
-  if (item.type === "exe" || ext === ".exe") {
+  if (isDirectExecutable(item, targetPath, process.platform)) {
+    if (!fs.existsSync(targetPath)) {
+      throw new Error(`Executável não encontrado neste PC: ${targetPath}`);
+    }
     const cwd = path.dirname(targetPath);
 
     console.log(`[launcher] Executando EXE: ${targetPath}`);
@@ -131,8 +161,6 @@ async function launchItem(item, emulators) {
 
     return pid;
   }
-
-  const fs = require("fs");
 
   if (!fs.existsSync(targetPath)) {
     throw new Error(`ISO não encontrado: ${targetPath}`);
@@ -148,20 +176,23 @@ async function launchItem(item, emulators) {
   if (!emu) throw new Error("Emulador inválido");
 
   const emuPath = path.normalize(emu.executablePath);
+  if (!fs.existsSync(emuPath)) {
+    throw new Error(`Emulador não encontrado neste PC: ${emuPath}\nConfigure o caminho em Ferramentas → Extensões.`);
+  }
   const cwd = path.dirname(emuPath);
 
   console.log("[launcher] Emulador path:", emuPath);
   console.log("[launcher] Args inicial:", targetPath);
 
-  const isPcsx2 = String(emu.id || '').toLowerCase().includes('pcsx2') ||
-    String(emu.name || '').toLowerCase().includes('pcsx2');
-  const args = isPcsx2 ? ['--fullboot', targetPath] : [targetPath];
+  const isPcsx2 = isPcsx2Emulator(emu);
+  const args = getEmulatorLaunchArgs(emu, targetPath);
   let pid;
   if (isPcsx2) {
     // O PID do emulador permite acompanhar o encerramento da sessão.
     const { spawn } = require('child_process');
     pid = await new Promise((resolve, reject) => {
-      const child = spawn(emuPath, args, { cwd, detached: true, stdio: 'ignore', windowsHide: true });
+      // PCSX2 é uma aplicação GUI: ocultar a janela pode deixá-la em segundo plano.
+      const child = spawn(emuPath, args, { cwd, detached: true, stdio: 'ignore', windowsHide: false });
       child.once('error', reject);
       child.once('spawn', () => {
         child.unref();

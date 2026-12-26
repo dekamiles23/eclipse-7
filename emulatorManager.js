@@ -73,6 +73,13 @@ function saveEmulators(userDataPath, emulators) {
   appState.setEmulators(userDataPath, normalized);
 }
 
+/** Identifica o PCSX2 pelo ID, nome ou executável configurado. */
+function isPcsx2Emulator(entry) {
+  return [entry?.id, entry?.name, entry?.executablePath].some(value =>
+    String(value || '').toLowerCase().includes('pcsx2')
+  );
+}
+
 /**
  * Todas as entradas que declaram suporte à extensão (ordem de cadastro).
  * @param {Emulator[]} emulators
@@ -96,6 +103,7 @@ module.exports = {
   loadEmulators,
   saveEmulators,
   normalizeExtensionList,
+  isPcsx2Emulator,
   findEmulatorsForExtension,
   findEmulatorForExtension,
 };

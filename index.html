@@ -6,6 +6,7 @@
     <title>Eclipse-7</title>
     <link rel="stylesheet" href="styles.css">
     <link rel="stylesheet" href="friendsSocial.css">
+    <link rel="stylesheet" href="effects.css">
     <link rel="stylesheet" href="language-selector.css">
     <link rel="icon" href="favicon.png" type="image/png">
     <script src="https://cdn.jsdelivr.net/npm/lucide@latest"></script>
@@ -372,8 +373,8 @@
                 <li class="menu-item-wrapper">
                     <button class="nav-btn active" data-section="sistema" onclick="showSection('sistema')"><i class="lucide lucide-monitor"></i><span class="nav-label" data-i18n="nav.system">Sistema</span></button>
                     <div class="dropdown-menu">
-                        <a href="#" class="dropdown-item" onclick="document.getElementById('openGameInput').click()"><i class="lucide lucide-gamepad2"></i> <span data-i18n="system.openGame">Abrir Jogo</span></a>
-                        <a href="#" class="dropdown-item" onclick="document.getElementById('openIsoInput').click()"><i class="lucide lucide-disc"></i> <span data-i18n="system.openIso">Abrir Disco ISO</span></a>
+                        <a href="#" class="dropdown-item" onclick="openQuickGamePicker('game')"><i class="lucide lucide-gamepad2"></i> <span data-i18n="system.openGame">Abrir Jogo</span></a>
+                        <a href="#" class="dropdown-item" onclick="openQuickGamePicker('iso')"><i class="lucide lucide-disc"></i> <span data-i18n="system.openIso">Abrir Disco ISO</span></a>
                         <a href="#" class="dropdown-item" onclick="navigateWithLogo('fullscreen.html')">
                             <i class="lucide lucide-crosshair"></i> <span data-i18n="system.fullGaming">Full Gaming</span>
                         </a>
@@ -418,6 +419,7 @@
                 <li class="menu-item-wrapper">
                     <button class="nav-btn" data-section="jogos" onclick="showSection('jogos')"><i class="lucide lucide-gamepad2"></i><span class="nav-label" data-i18n="nav.games">Jogos</span></button>
                     <div class="dropdown-menu">
+                        <a href="#" class="dropdown-item" onclick="openEffectsModal()"><i class="lucide lucide-sparkles"></i> <span>Efeitos</span></a>
                         <a href="#" class="dropdown-item" onclick="openLojaModal()"><i class="lucide lucide-shopping-cart"></i> <span data-i18n="system.dropdown.store">Loja</span></a>
                         <a href="#" class="dropdown-item" onclick="openScreenshotsModal()"><i class="lucide lucide-camera"></i> <span data-i18n="system.dropdown.screenshots">Screenshots</span></a>
                         <a href="#" class="dropdown-item" onclick="openAtivarCodigoModal()"><i class="lucide lucide-gift"></i> <span data-i18n="system.dropdown.activateCode">Ativar um Código de Jogo</span></a>
@@ -751,8 +753,6 @@
         </section>
 
         <!-- File Inputs -->
-        <input type="file" id="openGameInput" accept="*/*" style="display: none;">
-        <input type="file" id="openIsoInput" accept=".iso,.bin,.cue" style="display: none;">
 
         <!-- Modal Editar Perfil -->
         <div id="editProfileModal" class="modal-overlay">
@@ -787,6 +787,16 @@
                             outline: none;
                             transition: border-color 0.2s ease, box-shadow 0.2s ease;
                         " onfocus="this.style.borderColor='rgba(0,212,255,0.6)'; this.style.boxShadow='0 0 0 3px rgba(0,212,255,0.1)';" onblur="this.style.borderColor='rgba(0,212,255,0.2)'; this.style.boxShadow='none';">
+                    </div>
+                    <div class="form-group presence-form-group">
+                        <label style="font-weight: 600; color: #ccd6f6; font-size: 13px; margin-bottom: 8px; display: block;">Presença:</label>
+                        <div class="presence-picker" id="presencePicker" role="radiogroup" aria-label="Status de presença">
+                            <button type="button" class="presence-option" data-presence="online" role="radio" aria-checked="false" aria-pressed="false" onclick="selectPresenceOption('online')"><span class="presence-dot"></span>Online</button>
+                            <button type="button" class="presence-option" data-presence="away" role="radio" aria-checked="false" aria-pressed="false" onclick="selectPresenceOption('away')"><span class="presence-dot"></span>Ausente</button>
+                            <button type="button" class="presence-option" data-presence="dnd" role="radio" aria-checked="false" aria-pressed="false" onclick="selectPresenceOption('dnd')"><span class="presence-dot"></span>Não perturbar</button>
+                            <button type="button" class="presence-option" data-presence="invisible" role="radio" aria-checked="false" aria-pressed="false" onclick="selectPresenceOption('invisible')"><span class="presence-dot"></span>Invisível</button>
+                        </div>
+                        <small class="presence-hint">Escolha como seus amigos verão você.</small>
                     </div>
                     <div class="form-group">
                         <label data-i18n="modals.editProfile.pronounLabel" style="font-weight: 600; color: #ccd6f6; font-size: 13px; margin-bottom: 8px; display: block;">Pronome:</label>
@@ -972,6 +982,43 @@
                             <button class="btn-save" type="submit" id="chatSend" disabled>Enviar</button>
                         </form>
                     </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Efeitos do programa -->
+        <div id="effectsModal" class="modal-overlay">
+            <div class="modal-box effects-modal-box">
+                <div class="modal-header">
+                    <h2>Efeitos do programa</h2>
+                    <span class="modal-close" onclick="closeEffectsModal()">×</span>
+                </div>
+                <div class="modal-body effects-modal-body">
+                    <section class="effects-section">
+                        <h3>Estilo de molduras</h3>
+                        <div class="effects-frame-options" id="effectsFrameOptions" role="radiogroup" aria-label="Estilo de molduras">
+                            <button type="button" class="effects-frame-option" data-frame="none" aria-pressed="false" onclick="setFrameStyle('none')">Nenhuma</button>
+                            <button type="button" class="effects-frame-option" data-frame="tv1" aria-pressed="false" onclick="setFrameStyle('tv1')">TV 1</button>
+                            <button type="button" class="effects-frame-option" data-frame="tv2" aria-pressed="false" onclick="setFrameStyle('tv2')">TV 2</button>
+                        </div>
+                        <small>As molduras aparecem somente quando um jogo é aberto pelo launcher.</small>
+                    </section>
+                    <section class="effects-section">
+                        <h3>Introdução</h3>
+                        <label class="effects-check">
+                            <input id="effectsIntroEnabled" type="checkbox" onchange="setIntroEnabled(this.checked)">
+                            Ativar
+                        </label>
+                        <small>Carrega effects/introg.mp4 toda vez que um jogo for iniciado.</small>
+                    </section>
+                    <section class="effects-section">
+                        <h3>Estilo antiga</h3>
+                        <label class="effects-check">
+                            <input id="effectsOldTvEnabled" type="checkbox" onchange="setOldTvEnabled(this.checked)">
+                            Ativação
+                        </label>
+                        <small>Aplica um leve efeito de televisão antiga durante a sessão do jogo.</small>
+                    </section>
                 </div>
             </div>
         </div>
@@ -1323,7 +1370,7 @@
                             </div>
                         </div>
                         <p id="extSingleExeStatus" style="font-size:12px;color:var(--text-secondary);margin-bottom:10px;"></p>
-                        <input type="file" id="singleExeFileInput" accept=".exe" style="display:none;">
+                        <input type="file" id="singleExeFileInput" accept=".exe,.appimage,.sh,.run,.x86_64,.binary" style="display:none;">
                     </div>
                 </div>
             </div>
@@ -2217,6 +2264,7 @@
     <script src="friendsSocial.js"></script>
     <script src="transition.js"></script>
     <script src="gameData.js"></script>
+    <script src="effects.js"></script>
     <script src="sessionNotification.js"></script>
     <script src="contextMenu.js"></script>
     <script src="theme.js"></script>

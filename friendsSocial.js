@@ -80,8 +80,11 @@ function renderFriends() {
         const person = socialTab === 'requests' ? item.person : item;
         const row = socialText('div', '', 'social-row');
         const info = socialText('div', '', 'social-person');
+        const presenceClass = person.presence
+            ? `social-${person.presence}`
+            : person.online ? 'social-online' : 'social-offline';
         info.append(socialText('strong', person.name), socialText('small', socialTab === 'requests'
-            ? (item.outgoing ? 'Enviada · aguardando' : 'Solicitação recebida') : person.status, person.online ? 'social-online' : ''));
+            ? (item.outgoing ? 'Enviada · aguardando' : 'Solicitação recebida') : person.status, presenceClass));
         row.append(info);
         if (socialTab === 'requests' && !item.outgoing) {
             row.append(socialButton('Aceitar', () => respondFriend(item.id, true)), socialButton('Recusar', () => respondFriend(item.id, false)));

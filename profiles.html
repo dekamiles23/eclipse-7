@@ -231,6 +231,28 @@
     let _authMode = 'login'; // 'login' ou 'signup'
     let _hasOnlineSession = false;
     const SESSION_KEY = 'eclipse7_supabase_session';
+    let presenceHeartbeatTimer = null;
+    let presenceHeartbeatBusy = false;
+
+    async function beatPresence() {
+        const encryptedSession = localStorage.getItem(SESSION_KEY);
+        if (presenceHeartbeatBusy || !encryptedSession || !window.sagileExtensions?.socialHeartbeat) return;
+        presenceHeartbeatBusy = true;
+        try {
+            const result = await window.sagileExtensions.socialHeartbeat(encryptedSession);
+            if (!result?.ok) throw new Error(result?.error || 'Falha no heartbeat.');
+        } catch (_) {
+            // A próxima tentativa ocorre no intervalo; não bloqueia a tela de perfis.
+        } finally {
+            presenceHeartbeatBusy = false;
+        }
+    }
+
+    function startPresenceHeartbeat() {
+        if (presenceHeartbeatTimer) return;
+        beatPresence();
+        presenceHeartbeatTimer = setInterval(beatPresence, 30000);
+    }
 
     // ===== AUTH SUPABASE =====
     function showLoginMode() {
@@ -582,6 +604,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     await loadProfiles();
     await checkExistingSession();
+    startPresenceHeartbeat();
 
     console.log('[Profiles] Tela inicializada.');
 });
@@ -591,6 +614,10 @@ window.handleLogout = async function () {
     const encryptedSession = localStorage.getItem(SESSION_KEY);
 
     if (!confirm('Deseja sair da sua conta online?')) return;
+    if (presenceHeartbeatTimer) {
+        clearInterval(presenceHeartbeatTimer);
+        presenceHeartbeatTimer = null;
+    }
 
     try {
         if (encryptedSession && window.sagileExtensions) {

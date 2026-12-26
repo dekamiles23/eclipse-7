@@ -405,7 +405,7 @@
             const auth = await window.sagileExtensions.authCheckStatus(session);
             if (!auth?.authenticated || !auth.user?.id) throw new Error('Sua sessão online expirou. Entre novamente.');
             forumUserId = auth.user.id;
-            const result = await window.sagileExtensions.communityList(session);
+            const result = await window.sagileExtensions.communityList(getForumSession());
             if (!result?.ok) throw new Error(result?.error || 'Não foi possível carregar as postagens.');
             forumPosts = result.posts || [];
             renderForumFeed();

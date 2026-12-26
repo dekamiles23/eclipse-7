@@ -26,7 +26,7 @@ jobs:
         run: npm ci
 
       - name: BUILD APPIMAGE
-        run: npm run build -- --linux AppImage
+        run: npm run build -- --linux AppImage --publish never
 
       - name: UPLOAD APPIMAGE
         uses: actions/upload-artifact@v4

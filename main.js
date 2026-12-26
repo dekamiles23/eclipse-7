@@ -20,7 +20,7 @@ const { checkSupabaseConnection } = require("./supabaseConnection");
 const supabaseAuth = require("./supabaseAuth");
 const communityStore = require("./communityStore");
 const effectsSettings = require("./effectsSettings");
-const { normalizeSteamUri, resolveSteamAppId } = require("./steamUri");
+const { normalizeSteamUri, resolveSteamAppId, isSteamPath } = require("./steamUri");
 const { GameOverlayManager } = require("./gameOverlayManager");
 const keysStore = require("./keysStore");
 const steamService = require("./steamService");
@@ -664,26 +664,27 @@ function registerExtensionsIpc() {
   ipcMain.handle("ext:launch-item", (_event, item) => serializeGameLaunch(async () => {
     const launcherSession = createLauncherGameSession();
     try {
-      if (!item || typeof item.path !== "string" || !["rom", "exe", "steam"].includes(item.type)) {
+      const steamItem = Boolean(item && (item.type === "steam" || isSteamPath(item.path)));
+      if (!item || typeof item.path !== "string" || (!["rom", "exe", "steam"].includes(item.type) && !steamItem)) {
         return { ok: false, error: "Item inválido para execução." };
       }
-      if (item.type === "steam") {
+      if (steamItem) {
         const canonicalPath = normalizeSteamUri(item.path);
         if (canonicalPath) item = { ...item, path: canonicalPath };
       }
+      const steamAppId = steamItem ? resolveSteamAppId(item.path, item.steamAppId) : null;
       const { emulators } = emulatorManager.loadEmulators(userDataPath());
       const payload = {
         path: item.path,
-        type: item.type,
+        type: steamItem ? "steam" : item.type,
         name: item.displayName || item.name,
         emulatorId: typeof item.emulatorId === "string" ? item.emulatorId : undefined,
-        steamAppId: item.steamAppId == null ? undefined : String(item.steamAppId),
+        steamAppId: steamAppId ?? undefined,
       };
       const launchEffects = await prepareGameLaunch();
-      const steamAppId = item.type === "steam" ? resolveSteamAppId(item.path, item.steamAppId) : null;
       const steamGameName = item.displayName || item.name || item.title || null;
-      const processName = gameProcessName(item, emulators);
-      const pcsx2Game = item.type === "rom" && isPcsx2Game(item, emulators);
+      const processName = steamItem ? null : gameProcessName(item, emulators);
+      const pcsx2Game = !steamItem && item.type === "rom" && isPcsx2Game(item, emulators);
       let overlayActive = Boolean(createGameOverlaySession(launcherSession, {
         settings: launchEffects.settings,
         assets: launchEffects.assets,
@@ -696,7 +697,7 @@ function registerExtensionsIpc() {
           restoreLauncherIfNoGames(launcherSession);
         } : null
       }));
-      let stopSteamMonitor = item.type === "steam" ? beginSteamMonitor(item, launcherSession) : null;
+      let stopSteamMonitor = steamItem ? beginSteamMonitor(item, launcherSession) : null;
       let pid;
       let overlayDiscoveryActive = false;
       try {
@@ -705,7 +706,7 @@ function registerExtensionsIpc() {
           gameOverlayManager.stop(launcherSession.id);
           overlayActive = false;
         }
-        if (item.type === "steam" && !stopSteamMonitor) {
+        if (steamItem && !stopSteamMonitor) {
           stopSteamMonitor = beginSteamMonitor(item, launcherSession);
         }
       } catch (error) {
@@ -721,7 +722,7 @@ function registerExtensionsIpc() {
           overlayActive = false;
         }
       }
-      if (!pid && !stopSteamMonitor && overlayActive && item.type !== "steam" && !overlayDiscoveryActive) {
+      if (!pid && !stopSteamMonitor && overlayActive && !steamItem && !overlayDiscoveryActive) {
         gameOverlayManager.stop(launcherSession.id);
         overlayActive = false;
       }

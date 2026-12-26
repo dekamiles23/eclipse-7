@@ -158,7 +158,7 @@ function createHarness(options = {}) {
     },
     './effectsSettings': {
       DEFAULT_SETTINGS: { frame: 'none', intro: false, oldTv: false },
-      loadSettings: () => ({ frame: 'tv1', intro: false, oldTv: false })
+      loadSettings: () => ({ frame: 'tv1', intro: false, oldTv: options.oldTv === true })
     },
     './profileManager': { getActiveProfileDataPath: () => 'C:/tmp/profile' },
     './steamService': { detectSteamPath: () => options.steamPath === undefined ? 'C:/Steam' : options.steamPath },
@@ -501,4 +501,20 @@ test('PCSX2 sem PID preserva o overlay e ativa a descoberta da janela', async ()
   const created = harness.overlayCalls.find(call => call[0] === 'create');
   assert.equal(created[1].discoverByProcess, true);
   assert.equal(created[1].gameName, 'Meu Jogo');
+});
+
+test('arquivo .steam com tipo exe mantém AppID, monitor e oldTv na overlay', async () => {
+  const harness = createHarness({ oldTv: true });
+  const result = await harness.handlers.get('ext:launch-item')({}, {
+    path: 'C:/games/730.steam', type: 'exe', displayName: 'Counter-Strike 2'
+  });
+
+  assert.equal(result.ok, true);
+  assert.equal(harness.steamCalls.length, 1);
+  assert.equal(harness.steamCalls[0][1], '730');
+  assert.equal(harness.events.find(event => event[0] === 'launch')[1].type, 'steam');
+
+  const created = harness.overlayCalls.find(call => call[0] === 'create');
+  assert.equal(created[1].appId, '730');
+  assert.equal(created[1].settings.oldTv, true);
 });

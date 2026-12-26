@@ -98,7 +98,7 @@ class GameOverlayManager {
       gameName: gameName || null,
       discovery: Boolean(appId),
       discoveryAllowed: Boolean(appId || discoverByProcess),
-      discoveryByProcess: Boolean(discoverByProcess && !appId),
+      discoveryByProcess: Boolean(discoverByProcess),
       onTimeout: typeof onTimeout === 'function' ? onTimeout : null,
       emptySince: null,
       settings: { frame, oldTv },

@@ -683,7 +683,9 @@ function registerExtensionsIpc() {
       };
       const launchEffects = await prepareGameLaunch();
       const steamGameName = item.displayName || item.name || item.title || null;
-      const processName = steamItem ? null : gameProcessName(item, emulators);
+      const processName = steamItem
+        ? (steamAppId ? `steam_app_${steamAppId}` : null)
+        : gameProcessName(item, emulators);
       const pcsx2Game = !steamItem && item.type === "rom" && isPcsx2Game(item, emulators);
       let overlayActive = Boolean(createGameOverlaySession(launcherSession, {
         settings: launchEffects.settings,
@@ -691,7 +693,7 @@ function registerExtensionsIpc() {
         appId: steamAppId,
         gameName: (steamAppId || pcsx2Game) ? steamGameName : null,
         processName,
-        discoverByProcess: pcsx2Game,
+        discoverByProcess: pcsx2Game || steamItem,
         onTimeout: (steamAppId || pcsx2Game) ? () => {
           sendGameEffectsStop(item.gameId || gameDataIdFromPath(item.path));
           restoreLauncherIfNoGames(launcherSession);
@@ -715,7 +717,7 @@ function registerExtensionsIpc() {
         restoreLauncherIfNoGames(launcherSession);
         throw error;
       }
-      if (pcsx2Game && overlayActive && !pid) {
+      if ((pcsx2Game || (steamItem && !stopSteamMonitor)) && overlayActive && !pid) {
         overlayDiscoveryActive = enableGameOverlayDiscovery(launcherSession);
         if (!overlayDiscoveryActive) {
           gameOverlayManager.stop(launcherSession.id);

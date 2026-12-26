@@ -352,6 +352,40 @@ test('Steam sem PID aguarda a janela do jogo e mostra oldTv somente nela', async
   assert.ok(overlayWindow.sent.some(event => event.payload.settings.oldTv === true));
 });
 
+test('Steam com AppID também usa processo e título para encontrar a janela', async t => {
+  FakeWindow.instances = [];
+  let windows = [];
+  const manager = new GameOverlayManager({
+    BrowserWindow: FakeWindow,
+    screen: { screenToDipRect: (_window, rect) => rect },
+    windowProvider: { listWindows: async () => windows },
+    processIsAlive: () => true,
+    pollIntervalMs: 10,
+    acquisitionTimeoutMs: 1000
+  });
+  t.after(() => manager.disposeAll());
+
+  const record = manager.createSession({
+    id: 18,
+    appId: '730',
+    processName: 'steam_app_730',
+    gameName: 'Counter-Strike 2',
+    discoverByProcess: true,
+    settings: { oldTv: true }
+  });
+  await new Promise(resolve => setTimeout(resolve, 30));
+  assert.equal(record.visible, false);
+
+  windows = [gameWindow({
+    hwnd: '600', pid: 730, rootPid: 730, processName: 'cs2', title: 'Counter-Strike 2 - Game'
+  })];
+  await new Promise(resolve => setTimeout(resolve, 60));
+
+  assert.equal(record.visible, true);
+  assert.equal(record.gamePid, 730);
+  assert.ok(FakeWindow.instances[0].sent.some(event => event.payload.settings.oldTv === true));
+});
+
 test('PCSX2 com instância anterior descobre a janela do jogo pelo processo e título', async t => {
   FakeWindow.instances = [];
   const windows = [

@@ -516,5 +516,21 @@ test('arquivo .steam com tipo exe mantém AppID, monitor e oldTv na overlay', as
 
   const created = harness.overlayCalls.find(call => call[0] === 'create');
   assert.equal(created[1].appId, '730');
+  assert.equal(created[1].processName, 'steam_app_730');
+  assert.equal(created[1].discoverByProcess, true);
   assert.equal(created[1].settings.oldTv, true);
+});
+
+test('Steam sem AppID ativa a descoberta por processo e título', async () => {
+  const harness = createHarness({ oldTv: true });
+  const result = await harness.handlers.get('ext:launch-item')({}, {
+    path: 'C:/games/jogo.steam', type: 'exe', displayName: 'Jogo Steam'
+  });
+
+  assert.equal(result.ok, true);
+  const created = harness.overlayCalls.find(call => call[0] === 'create');
+  assert.equal(created[1].appId, null);
+  assert.equal(created[1].discoverByProcess, true);
+  assert.ok(harness.overlayCalls.some(call => call[0] === 'discover'));
+  assert.equal(harness.context.__harness.overlay.sessions.size, 1);
 });

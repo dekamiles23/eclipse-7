@@ -42,9 +42,11 @@ test('resolve executáveis nativos e caminhos de PCSX2 por plataforma', () => {
     assert.ok(windowsPcsx2.includes(path.join('C:/Documents', 'PCSX2', 'pcsx2.exe')));
 
     assert.equal(isDirectExecutable({ type: 'rom' }, '/games/game.AppImage', 'linux'), true);
+    assert.equal(isDirectExecutable({ type: 'rom' }, '/games/game.ELF', 'linux'), true);
     assert.equal(isDirectExecutable({ type: 'rom' }, '/games/game.iso', 'linux'), false);
     assert.equal(isDirectExecutable({ type: 'exe' }, 'C:/games/game.exe', 'win32'), true);
     assert.ok(executableExtensions('linux').includes('appimage'));
+    assert.ok(executableExtensions('linux').includes('elf'));
 
     const originalStatSync = fs.statSync;
     try {

@@ -53,9 +53,15 @@ function normalizeWindow(raw) {
   };
 }
 
+function parseJsonOutput(stdout) {
+  // PowerShell pode incluir caracteres de controle brutos nos títulos das janelas.
+  // Substituí-los também fora das strings preserva um JSON válido.
+  return JSON.parse(String(stdout).replace(/[\u0000-\u001F]/g, ' '));
+}
+
 function parseWindows(stdout) {
   if (typeof stdout !== 'string' || !stdout.trim()) return [];
-  const parsed = JSON.parse(stdout);
+  const parsed = parseJsonOutput(stdout);
   const values = Array.isArray(parsed) ? parsed : Array.isArray(parsed?.windows) ? parsed.windows : [parsed];
   return values.map(normalizeWindow).filter(Boolean);
 }
@@ -249,7 +255,7 @@ function closeWindow(hwnd) {
         return;
       }
       try {
-        const parsed = JSON.parse(stdout);
+        const parsed = parseJsonOutput(stdout);
         resolve(parsed?.success === true);
       } catch (parseError) {
         reject(new Error(`Resposta inválida do Win32: ${parseError.message}`));

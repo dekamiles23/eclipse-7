@@ -436,6 +436,38 @@ test('Steam sem log mantém a sessão para descobrir a janela do jogo', async ()
   assert.equal(harness.events.some(event => event[0] === 'game:effects-start'), false);
 });
 
+test('arquivo .steam com tipo exe mantém AppID, monitor e oldTv na overlay', async () => {
+  const harness = createHarness({ oldTv: true });
+  const result = await harness.handlers.get('ext:launch-item')({}, {
+    path: 'C:/games/730.steam', type: 'exe', displayName: 'Counter-Strike 2'
+  });
+
+  assert.equal(result.ok, true);
+  assert.equal(harness.steamCalls.length, 1);
+  assert.equal(harness.steamCalls[0][1], '730');
+  assert.equal(harness.events.find(event => event[0] === 'launch')[1].type, 'steam');
+
+  const created = harness.overlayCalls.find(call => call[0] === 'create');
+  assert.equal(created[1].appId, '730');
+  assert.equal(created[1].processName, 'steam_app_730');
+  assert.equal(created[1].discoverByProcess, true);
+  assert.equal(created[1].settings.oldTv, true);
+});
+
+test('Steam sem AppID ativa a descoberta por processo e título', async () => {
+  const harness = createHarness({ oldTv: true });
+  const result = await harness.handlers.get('ext:launch-item')({}, {
+    path: 'C:/games/jogo.steam', type: 'exe', displayName: 'Jogo Steam'
+  });
+
+  assert.equal(result.ok, true);
+  const created = harness.overlayCalls.find(call => call[0] === 'create');
+  assert.equal(created[1].appId, null);
+  assert.equal(created[1].discoverByProcess, true);
+  assert.ok(harness.overlayCalls.some(call => call[0] === 'discover'));
+  assert.equal(harness.context.__harness.overlay.sessions.size, 1);
+});
+
 test('handlers PCSX2 usam o executável configurado mesmo com nome PS2', async () => {
   const executable = 'C:/Custom/PCSX2/pcsx2.exe';
   const emulators = [{
@@ -457,9 +489,10 @@ test('handlers PCSX2 usam o executável configurado mesmo com nome PS2', async (
 
 test('DuckStation, Dolphin, Project64, Redream e PPSSPP associam o overlay ao PID', async () => {
   const cases = [
-    { id: 'duckstation', name: 'DuckStation', executablePath: 'C:/Emulators/DuckStation/duckstation-qt.exe', extension: '.iso', gamePath: 'C:/games/game.iso' },
+    { id: 'duckstation', name: 'DuckStation', executablePath: 'C:/Emulators/DuckStation/duckstation-qt.exe', extension: '.bin', gamePath: 'C:/games/game.bin' },
     { id: 'dolphin', name: 'Dolphin', executablePath: 'C:/Emulators/Dolphin/Dolphin.exe', extension: '.iso', gamePath: 'C:/games/game.iso' },
-    { id: 'project64', name: 'Project64', executablePath: 'C:/Emulators/Project64/Project64.exe', extension: '.n64', gamePath: 'C:/games/game.n64' },
+    { id: 'dolphin', name: 'Dolphin', executablePath: 'C:/Emulators/Dolphin/Dolphin.exe', extension: '.rvz', gamePath: 'C:/games/game.rvz' },
+    { id: 'project64', name: 'Project64', executablePath: 'C:/Emulators/Project64/Project64.exe', extension: '.z64', gamePath: 'C:/games/game.z64' },
     { id: 'redream', name: 'Redream', executablePath: 'C:/Emulators/Redream/redream.exe', extension: '.iso', gamePath: 'C:/games/game.iso' },
     { id: 'ppsspp', name: 'PPSSPP', executablePath: 'C:/Emulators/PPSSPP/PPSSPPWindows.exe', extension: '.iso', gamePath: 'C:/games/game.iso' }
   ];
@@ -501,36 +534,4 @@ test('PCSX2 sem PID preserva o overlay e ativa a descoberta da janela', async ()
   const created = harness.overlayCalls.find(call => call[0] === 'create');
   assert.equal(created[1].discoverByProcess, true);
   assert.equal(created[1].gameName, 'Meu Jogo');
-});
-
-test('arquivo .steam com tipo exe mantém AppID, monitor e oldTv na overlay', async () => {
-  const harness = createHarness({ oldTv: true });
-  const result = await harness.handlers.get('ext:launch-item')({}, {
-    path: 'C:/games/730.steam', type: 'exe', displayName: 'Counter-Strike 2'
-  });
-
-  assert.equal(result.ok, true);
-  assert.equal(harness.steamCalls.length, 1);
-  assert.equal(harness.steamCalls[0][1], '730');
-  assert.equal(harness.events.find(event => event[0] === 'launch')[1].type, 'steam');
-
-  const created = harness.overlayCalls.find(call => call[0] === 'create');
-  assert.equal(created[1].appId, '730');
-  assert.equal(created[1].processName, 'steam_app_730');
-  assert.equal(created[1].discoverByProcess, true);
-  assert.equal(created[1].settings.oldTv, true);
-});
-
-test('Steam sem AppID ativa a descoberta por processo e título', async () => {
-  const harness = createHarness({ oldTv: true });
-  const result = await harness.handlers.get('ext:launch-item')({}, {
-    path: 'C:/games/jogo.steam', type: 'exe', displayName: 'Jogo Steam'
-  });
-
-  assert.equal(result.ok, true);
-  const created = harness.overlayCalls.find(call => call[0] === 'create');
-  assert.equal(created[1].appId, null);
-  assert.equal(created[1].discoverByProcess, true);
-  assert.ok(harness.overlayCalls.some(call => call[0] === 'discover'));
-  assert.equal(harness.context.__harness.overlay.sessions.size, 1);
 });

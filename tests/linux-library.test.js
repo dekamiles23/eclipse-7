@@ -23,6 +23,10 @@ test('classifica AppImage e executável sem extensão como itens nativos no Linu
     fs.statSync = originalStatSync;
   }
 
+  const elf = scanner.classifyFile('.elf', new Set(), '/games/game.ELF', 'linux');
+  assert.equal(elf.type, 'exe');
+  assert.equal(elf.extension, '.elf');
+
   const iso = scanner.classifyFile('.iso', new Set(), '/games/game.iso', 'linux');
   assert.equal(iso.type, 'rom');
 });

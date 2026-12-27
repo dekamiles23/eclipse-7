@@ -8,7 +8,8 @@ const LINUX_EXECUTABLE_EXTENSIONS = new Set([
   '.sh',
   '.run',
   '.x86_64',
-  '.binary'
+  '.binary',
+  '.elf'
 ]);
 
 function isProcessRunning(pid) {
@@ -53,7 +54,7 @@ function isDirectExecutable(item, filePath, platform = process.platform) {
 }
 
 function executableExtensions(platform = process.platform) {
-  if (platform === 'linux') return ['exe', 'appimage', 'sh', 'run', 'x86_64', 'binary'];
+  if (platform === 'linux') return ['exe', 'appimage', 'sh', 'run', 'x86_64', 'binary', 'elf'];
   return ['exe'];
 }
 

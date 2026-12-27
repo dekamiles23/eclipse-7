@@ -1369,7 +1369,7 @@ function salvarNovoJogo() {
     if (!window.sagileExtensions) { alert('Função disponível apenas no app Electron.'); return; }
 
     const extMatch = execPath.match(/\.([^.\\/]+)$/);
-    const ext = extMatch ? '.' + extMatch[1].toLowerCase() : '';
+    const ext = extMatch ? '.' + extMatch[1].toLowerCase() : '.exe';
     const capaPreview = document.getElementById('capaPreview');
     const capaPath = capaPreview?.dataset.path || null;
     const capaUrl  = capaPreview?.dataset.url  || null;
@@ -1509,14 +1509,12 @@ async function extAddSingleExeToLibrary() {
         
         // 2. Adicionar o item diretamente
         const fileName = exePath.split(/[\\/]/).pop();
-        const extMatch = exePath.match(/\.([^.\\/]+)$/);
-        const extension = extMatch ? `.${extMatch[1].toLowerCase()}` : '';
-        const displayName = fileName.replace(/\.[^/.]+$/, '').replace(/_/g, ' ').replace(/-/g, ' ');
+        const displayName = fileName.replace('.exe', '').replace(/_/g, ' ').replace(/-/g, ' ');
         
         const newItem = {
             path: exePath,
             type: 'exe',
-            extension,
+            extension: '.exe',
             displayName: displayName,
             title: displayName,
             hidden: false
@@ -2165,7 +2163,7 @@ window.salvarNovoJogo = async function() {
     if (!window.sagileExtensions) { alert('Função disponível apenas no app Electron.'); return; }
 
     const extMatch = execPath.match(/\.([^.\\/]+)$/);
-    const ext = extMatch ? '.' + extMatch[1].toLowerCase() : '';
+    const ext = extMatch ? '.' + extMatch[1].toLowerCase() : '.exe';
     const capaPreview = document.getElementById('capaPreview');
     const capaPath = capaPreview?.dataset.path || null;
     const capaUrl  = capaPreview?.dataset.url  || null;

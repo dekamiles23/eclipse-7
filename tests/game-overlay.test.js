@@ -64,6 +64,14 @@ test('seleciona a maior janela do PID e não usa ambiguidade por nome', () => {
   assert.equal(selectGameWindow(windows, { pid: 123, processName: 'game' }), null);
 });
 
+test('parseWindows tolera caracteres de controle na saída do PowerShell', () => {
+  const output = '[{"Hwnd":1,"Pid":42,"Left":0,"Top":0,"Right":800,"Bottom":600,"ProcessName":"game","Title":"Jogo' +
+    String.fromCharCode(10) + 'com' + String.fromCharCode(9) + 'titulo"}]';
+  const windows = parseWindows(output);
+  assert.equal(windows.length, 1);
+  assert.equal(windows[0].title, 'Jogo com titulo');
+});
+
 test('reconhece variantes de processo dos emuladores suportados', () => {
   const pairs = [
     ['duckstation-qt.exe', 'duckstation-sdl-x64-ReleaseLTCG.exe'],

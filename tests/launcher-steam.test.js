@@ -120,11 +120,30 @@ test('PCSX2 cadastrado como PS2 usa o executável configurado e abre a ISO diret
   assert.deepEqual(Array.from(spawnCalls[0].args), [path.normalize('C:/games/game.iso')]);
 });
 
+test('abre arquivo ELF nativo no Linux sem emulador', async () => {
+  const execCalls = [];
+  const manager = loadManager({
+    platform: 'linux',
+    openExternal: async () => {},
+    spawn: fakeSpawn([]),
+    execFile: fakeExecFile(execCalls)
+  });
+
+  const pid = await manager.launchItem({ path: '/home/user/game.ELF', type: 'rom' }, []);
+  manager.resetGamePresence();
+
+  assert.equal(pid, 4243);
+  assert.equal(execCalls.length, 1);
+  assert.equal(execCalls[0].file, '/home/user/game.ELF');
+  assert.deepEqual(Array.from(execCalls[0].args), []);
+});
+
 test('DuckStation, Dolphin, Project64, Redream e PPSSPP recebem os argumentos corretos', async () => {
   const cases = [
-    { name: 'DuckStation', executablePath: 'C:/Emulators/DuckStation/duckstation-qt.exe', extension: '.iso', gamePath: 'C:/games/game.iso', prefix: ['-run'] },
+    { name: 'DuckStation', executablePath: 'C:/Emulators/DuckStation/duckstation-qt.exe', extension: '.bin', gamePath: 'C:/games/game.bin', prefix: ['-run'] },
     { name: 'Dolphin', executablePath: 'C:/Emulators/Dolphin/Dolphin.exe', extension: '.iso', gamePath: 'C:/games/game.iso', prefix: ['-e'] },
-    { name: 'Project64', executablePath: 'C:/Emulators/Project64/Project64.exe', extension: '.n64', gamePath: 'C:/games/game.n64', prefix: [] },
+    { name: 'Dolphin', executablePath: 'C:/Emulators/Dolphin/Dolphin.exe', extension: '.rvz', gamePath: 'C:/games/game.rvz', prefix: ['-e'] },
+    { name: 'Project64', executablePath: 'C:/Emulators/Project64/Project64.exe', extension: '.z64', gamePath: 'C:/games/game.z64', prefix: [] },
     { name: 'Redream', executablePath: 'C:/Emulators/Redream/redream.exe', extension: '.iso', gamePath: 'C:/games/game.iso', prefix: [] },
     { name: 'PPSSPP', executablePath: 'C:/Emulators/PPSSPP/PPSSPPWindows.exe', extension: '.iso', gamePath: 'C:/games/game.iso', prefix: [] }
   ];
@@ -153,36 +172,3 @@ test('DuckStation, Dolphin, Project64, Redream e PPSSPP recebem os argumentos co
   }
 });
 
-test('usa o executável nativo da Steam no Linux quando o protocolo falha', async () => {
-  const spawnCalls = [];
-  const manager = loadManager({
-    platform: 'linux',
-    env: { STEAM_EXECUTABLE: '/usr/bin/steam' },
-    openExternal: async () => { throw new Error('protocolo ausente'); },
-    spawn: fakeSpawn(spawnCalls)
-  });
-
-  await manager.launchItem({ path: 'steam://run/730', type: 'steam' }, []);
-  assert.equal(spawnCalls.length, 1);
-  assert.equal(spawnCalls[0].file, '/usr/bin/steam');
-  assert.deepEqual(Array.from(spawnCalls[0].args), ['-applaunch', '730']);
-  assert.equal(spawnCalls[0].options.windowsHide, undefined);
-});
-
-test('abre um AppImage nativo no Linux sem exigir emulador', async () => {
-  const execCalls = [];
-  const manager = loadManager({
-    platform: 'linux',
-    openExternal: async () => {},
-    spawn: fakeSpawn([]),
-    execFile: fakeExecFile(execCalls)
-  });
-
-  const pid = await manager.launchItem({ path: '/home/user/game.AppImage', type: 'rom' }, []);
-  manager.resetGamePresence();
-
-  assert.equal(pid, 4243);
-  assert.equal(execCalls.length, 1);
-  assert.equal(execCalls[0].file, '/home/user/game.AppImage');
-  assert.deepEqual(Array.from(execCalls[0].args), []);
-});

@@ -4,7 +4,6 @@
  */
 
 const appState = require('./appState');
-const { isProcessRunning } = require('./platformSupport');
 
 /**
  * Estrutura de dados de um jogo:
@@ -227,6 +226,8 @@ function formatPlaytime(minutes) {
  * @param {string} userDataPath
  */
 function monitorActiveProcesses(userDataPath) {
+  const { exec } = require('child_process');
+  
   setInterval(() => {
     for (const data of activeGames.values()) {
       
@@ -240,11 +241,17 @@ function monitorActiveProcesses(userDataPath) {
       
       if (!data.pid || data.pid === -1) continue;
       
-      // process.kill(pid, 0) funciona no Windows e no Linux sem depender de tasklist/ps.
-      if (!isProcessRunning(data.pid)) {
-        console.log(`[gameStats] Processo ${data.pid} encerrado, parando contador`);
-        stopPlaytime(data.userDataPath, data.gameId);
-      }
+      // Verifica se processo ainda existe
+      const cmd = process.platform === 'win32' 
+        ? `tasklist /FI "PID eq ${data.pid}" /NH`
+        : `ps -p ${data.pid}`;
+      
+      exec(cmd, (err, stdout) => {
+        if (err || !stdout || stdout.includes('INFO: No tasks')) {
+          console.log(`[gameStats] Processo ${data.pid} encerrado, parando contador`);
+          stopPlaytime(data.userDataPath, data.gameId);
+        }
+      });
     }
   }, 5000); // Verifica a cada 5 segundos
 }

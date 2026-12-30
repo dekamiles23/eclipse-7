@@ -315,6 +315,11 @@
         "1600x900": "1600x900",
         "1920x1080": "1920x1080"
       },
+      "scaleLabel": "Escala da interface:",
+      "scaleHint": "Ajusta cards, textos e controles sem alterar a resolução da janela.",
+      "resolutionChanged": "Resolução alterada para {{resolution}}",
+      "scaleChanged": "Escala da interface alterada para {{scale}}%",
+      "displaySettingsUnavailable": "Esta configuração está disponível apenas no aplicativo.",
       "fullscreenLabel": "Fullscreen",
       "fullscreen": "Fullscreen",
       "controllersTitle": "Controladores",

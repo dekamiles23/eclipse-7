@@ -7,16 +7,13 @@ const fs = require("fs");
 const path = require("path");
 const appState = require("./appState");
 const ps2CoversService = require("./ps2CoversService");
+const { normalizeSteamUri: steamUri } = require("./steamUri");
+const { isLinuxExecutableExtension, isLinuxExecutableFile } = require("./platformSupport");
 
 /** Extensões alvo (minúsculas, com ponto) */
 const TARGET_EXTENSIONS = new Set([".iso", ".cue", ".bin", ".img", ".chd", ".exe", ".steam"]);
 
 const ROM_EXTENSIONS = new Set([".iso", ".cue", ".bin", ".img", ".chd"]);
-
-function steamUri(value) {
-  const match = /^steam:[\\/]+(?:run|rungameid)[\\/]+(\d+)[\\/]?$/i.exec(value);
-  return match ? `steam://run/${match[1]}` : null;
-}
 
 /**
  * Chave estável para deduplicação (Windows: case-insensitive).
@@ -38,8 +35,12 @@ function normalizeLibraryItem(it) {
   const normalized = steamUri(it.path) || path.normalize(it.path);
   const extRaw = typeof it.extension === "string" ? it.extension : path.extname(normalized);
   const extLow = extRaw.toLowerCase();
-  const extension = extLow.startsWith(".") ? extLow : `.${extLow}`;
-  const type = it.type === "exe" || it.type === "rom" || it.type === "steam" ? it.type : extension === ".exe" ? "exe" : extension === ".steam" ? "steam" : "rom";
+  const extension = extLow ? (extLow.startsWith(".") ? extLow : `.${extLow}`) : "";
+  const linuxExecutable = process.platform === "linux" && isLinuxExecutableExtension(extension);
+  const inferredType = extension === ".exe" || linuxExecutable
+    ? "exe"
+    : extension === ".steam" ? "steam" : "rom";
+  const type = it.type === "exe" || it.type === "rom" || it.type === "steam" ? it.type : inferredType;
   /** @type {Record<string, unknown>} */
   const out = { path: normalized, type, extension };
   if (Number.isFinite(it.addedAt) && it.addedAt > 0) out.addedAt = it.addedAt;
@@ -212,8 +213,8 @@ function patchLibraryItem(userDataPath, itemPath, patch) {
   if (!found) {
     // Item não existe ainda — insere diretamente
     const extRaw = path.extname(itemPath).toLowerCase();
-    const ext = extRaw.startsWith('.') ? extRaw : `.${extRaw}`;
-    const type = patch.type || (ext === '.exe' ? 'exe' : 'rom');
+    const ext = extRaw ? (extRaw.startsWith('.') ? extRaw : `.${extRaw}`) : '';
+    const type = patch.type || (ext === '.exe' || (process.platform === 'linux' && isLinuxExecutableExtension(ext)) ? 'exe' : 'rom');
     const newItem = normalizeLibraryItem({ path: itemPath, type, extension: ext, ...patch });
     if (!newItem) return { ok: false, error: "Dados inválidos para inserção." };
     if (newItem.hidden === false) delete newItem.hidden;
@@ -257,7 +258,10 @@ function renameLibraryFile(userDataPath, itemPath, newFilenameWithExt) {
  * @param {string} ext — minúsculas, com ponto
  * @returns {{ type: 'rom' | 'exe', extension: string } | null}
  */
-function classifyFile(ext, supported = new Set()) {
+function classifyFile(ext, supported = new Set(), filePath = null, platform = process.platform) {
+  if (platform === "linux" && (isLinuxExecutableExtension(ext) || (filePath && isLinuxExecutableFile(filePath, platform)))) {
+    return { type: "exe", extension: ext };
+  }
   if (!TARGET_EXTENSIONS.has(ext) && !supported.has(ext)) return null;
   if (ext === ".exe") return { type: "exe", extension: ".exe" };
   if (ext === ".steam") return { type: "steam", extension: ".steam" };
@@ -283,9 +287,10 @@ function scanFolderShallow(rootDir, supported = new Set()) {
   for (const ent of entries) {
     if (!ent.isFile()) continue;
     const ext = path.extname(ent.name).toLowerCase();
-    const kind = classifyFile(ext, supported);
+    const fullPath = path.join(normalizedRoot, ent.name);
+    const kind = classifyFile(ext, supported, fullPath);
     if (!kind) continue;
-    found.push({ path: path.normalize(path.join(normalizedRoot, ent.name)), type: kind.type, extension: kind.extension });
+    found.push({ path: path.normalize(fullPath), type: kind.type, extension: kind.extension });
   }
   return found;
 }
@@ -323,7 +328,7 @@ function scanFolder(rootDir, supported = new Set()) {
       if (!ent.isFile()) continue;
 
       const ext = path.extname(ent.name).toLowerCase();
-      const kind = classifyFile(ext, supported);
+      const kind = classifyFile(ext, supported, full);
       if (!kind) continue;
 
       const item = {
@@ -413,6 +418,7 @@ function scanAndMergeLibraryShallow(userDataPath, folderPath) {
 
 module.exports = {
   TARGET_EXTENSIONS,
+  classifyFile,
   loadLibrary,
   saveLibrary,
   removeLibraryItem,

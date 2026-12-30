@@ -165,7 +165,10 @@ if (res.statusCode >= 200 && res.statusCode < 300) {
     parsed?.hint ||
     `HTTP ${res.statusCode}`;
 
-  reject(new Error(message));
+  const error = new Error(message);
+  error.status = res.statusCode;
+  error.code = parsed?.code;
+  reject(error);
 }
       });
     });
@@ -388,7 +391,45 @@ async function getSession(accessToken) {
     const result = await makeRequest('/auth/v1/user', 'GET', null, accessToken);
     return { ok: true, session: { access_token: accessToken, user: result }, user: result };
   } catch (err) {
-    return { ok: false, error: err.message };
+    return { ok: false, error: err.message, status: err.status, code: err.code };
+  }
+}
+
+function isAuthRejection(result) {
+  const status = Number(result?.status);
+  return [400, 401, 403].includes(status) ||
+    /invalid.*(?:jwt|token)|jwt.*invalid|session.*expired|refresh token.*invalid/i.test(String(result?.error || ''));
+}
+
+async function refreshSession(refreshToken) {
+  if (!refreshToken) return { ok: false, error: 'Sessão expirada ou inválida' };
+
+  try {
+    const result = await makeRequest(
+      '/auth/v1/token?grant_type=refresh_token',
+      'POST',
+      { refresh_token: refreshToken }
+    );
+
+    if (!result?.access_token) return { ok: false, error: 'Sessão expirada ou inválida' };
+
+    const expiresAt = result.expires_at || (
+      result.expires_in != null && Number.isFinite(Number(result.expires_in))
+        ? Math.floor(Date.now() / 1000) + Number(result.expires_in)
+        : undefined
+    );
+
+    return {
+      ok: true,
+      session: {
+        access_token: result.access_token,
+        refresh_token: result.refresh_token || refreshToken,
+        expires_at: expiresAt,
+        user: result.user
+      }
+    };
+  } catch (err) {
+    return { ok: false, error: err.message, status: err.status, code: err.code };
   }
 }
 
@@ -396,29 +437,71 @@ async function getSession(accessToken) {
  * Restaura sessão a partir de token armazenado
  */
 async function restoreSession(encryptedSession) {
+  let refreshedEncryptedSession = null;
+  const withRefreshedSession = payload => refreshedEncryptedSession
+    ? { ...payload, encryptedSession: refreshedEncryptedSession }
+    : payload;
+
   try {
     if (!encryptedSession) {
       return { ok: false, error: 'Nenhuma sessão salva' };
     }
 
-    const sessionData = loadSession(encryptedSession);
+    let sessionData = loadSession(encryptedSession);
     if (!sessionData) {
       return { ok: false, error: 'Falha ao descriptografar sessão' };
     }
-
-    // Verifica se o token ainda é válido chamando /user
-    const result = await getSession(sessionData.access_token);
-    if (!result.ok) {
+    if (!sessionData.access_token) {
       return { ok: false, error: 'Sessão expirada ou inválida' };
+    }
+
+    // Verifica o access token e renova a sessão quando ele expirar.
+    let result = await getSession(sessionData.access_token);
+    if (!result.ok) {
+      if (!isAuthRejection(result)) {
+        return withRefreshedSession({ ok: false, error: result.error });
+      }
+      if (!sessionData.refresh_token) {
+        return withRefreshedSession({ ok: false, error: 'Sessão expirada ou inválida' });
+      }
+
+      const refreshed = await refreshSession(sessionData.refresh_token);
+      if (!refreshed.ok) {
+        return withRefreshedSession(isAuthRejection(refreshed)
+          ? { ok: false, error: 'Sessão expirada ou inválida' }
+          : { ok: false, error: refreshed.error });
+      }
+
+      sessionData = {
+        ...sessionData,
+        ...refreshed.session,
+        refresh_token: refreshed.session.refresh_token || sessionData.refresh_token,
+        user: refreshed.session.user || sessionData.user
+      };
+
+      const encrypted = saveSession(sessionData);
+      if (!encrypted.ok) {
+        return withRefreshedSession({ ok: false, error: encrypted.error || 'Falha ao salvar sessão renovada.' });
+      }
+      refreshedEncryptedSession = encrypted.encrypted;
+
+      // Confirma o novo access token antes de usá-lo nas operações.
+      result = await getSession(sessionData.access_token);
+      if (!result.ok) {
+        return withRefreshedSession(isAuthRejection(result)
+          ? { ok: false, error: 'Sessão expirada ou inválida' }
+          : { ok: false, error: result.error });
+      }
+      sessionData.user = result.user;
     }
 
     // Sincroniza perfil com Supabase ao restaurar sessão
     console.log('[supabaseAuth] Sincronizando perfil ao restaurar sessão...');
     await syncUserProfile(sessionData.access_token, result.user);
 
-    return { ok: true, session: sessionData, user: result.user };
+    return withRefreshedSession({ ok: true, session: sessionData, user: result.user });
   } catch (err) {
-    return { ok: false, error: err.message };
+    return withRefreshedSession({ ok: false, error: err.message });
   }
 }
 
@@ -432,10 +515,20 @@ async function checkAuthStatus(encryptedSession) {
 
   const restoreResult = await restoreSession(encryptedSession);
   if (!restoreResult.ok) {
-    return { ok: true, authenticated: false, error: restoreResult.error };
+    return {
+      ok: true,
+      authenticated: false,
+      error: restoreResult.error,
+      ...(restoreResult.encryptedSession ? { encryptedSession: restoreResult.encryptedSession } : {})
+    };
   }
 
-  return { ok: true, authenticated: true, user: restoreResult.user };
+  return {
+    ok: true,
+    authenticated: true,
+    user: restoreResult.user,
+    ...(restoreResult.encryptedSession ? { encryptedSession: restoreResult.encryptedSession } : {})
+  };
 }
 
 module.exports = {

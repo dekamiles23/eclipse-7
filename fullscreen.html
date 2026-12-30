@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Eclipse-7 - Full Gaming Mode</title>
     <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="effects.css">
     <link rel="icon" href="favicon.png">
     <style>
         /* ===== FULLSCREEN LIBRARY ===== */
@@ -223,6 +224,21 @@
             background: rgba(0,212,255,0.12); border-radius: 8px;
             padding: 3px 10px; width: fit-content;
         }
+        .shelf-hero-description {
+            margin: 0; max-width: 760px;
+            color: var(--text-secondary); font-size: 12px; line-height: 1.45;
+            display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        .shelf-hero-info-grid {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            max-width: 760px; margin: 2px 0 0;
+        }
+        .shelf-hero-info-grid .fs-detail-info-item { padding: 6px 8px; }
+        @media (max-width: 900px) {
+            .shelf-hero { padding: 0 30px 20px; gap: 18px; }
+            .shelf-hero-info-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
         .shelf-hero-play {
             margin-top: 8px; width: fit-content;
             background: linear-gradient(135deg,var(--neon-blue),var(--neon-purple));
@@ -435,6 +451,8 @@
                     <div class="shelf-hero-info">
                         <div class="shelf-hero-title" id="shelfHeroTitle">—</div>
                         <div class="shelf-hero-ext" id="shelfHeroExt"></div>
+                        <p class="fs-detail-desc shelf-hero-description" id="shelfHeroDescription"></p>
+                        <div class="fs-detail-info-grid shelf-hero-info-grid" id="shelfHeroInfoGrid"></div>
                         <button class="shelf-hero-play" id="shelfHeroPlay" data-i18n="game.play">▶ Jogar</button>
                     </div>
                 </div>
@@ -574,6 +592,7 @@
     <script src="script.js"></script>
     <script src="transition.js"></script>
     <script src="gameData.js"></script>
+    <script src="effects.js"></script>
     <script src="sessionNotification.js"></script>
     <script src="theme.js"></script>
     <script>
@@ -598,28 +617,64 @@
         let fsItems = [];
         let fsAllItems = []; // todos os itens sem filtro
         let fsEmulators = [];
+        let fsGameStats = {};
         let fsFocusIdx = 0;
         let fsViewMode = 'grid';
         let fsDetailItem = null;
 
+        // Compatibilidade com os metadados salvos pelo download anterior.
+        function getFsLegacyGameId(itemPath) {
+            const value = String(itemPath || '');
+            const parts = value.split(/[\\\/]/);
+            const file = parts[parts.length - 1] || value;
+            const dot = file.lastIndexOf('.');
+            const base = dot > 0 ? file.slice(0, dot) : file;
+            const safeBase = base.replace(/[^a-zA-Z0-9_\-]/g, '_').slice(0, 60);
+            let hash = 0;
+            for (let i = 0; i < value.length; i++) hash = (Math.imul(31, hash) + value.charCodeAt(i)) | 0;
+            return `${safeBase}_${Math.abs(hash).toString(36)}`;
+        }
+
         // ===== CARREGAR BIBLIOTECA =====
         async function loadFsLibrary() {
             if (!window.sagileExtensions) { renderFsEmpty(); return; }
-            const [libR, emuR] = await Promise.all([
+            const statsRequest = window.sagileExtensions.getAllGameStats
+                ? window.sagileExtensions.getAllGameStats().catch(() => ({ ok: false, data: {} }))
+                : Promise.resolve({ ok: false, data: {} });
+            const [libR, emuR, statsR] = await Promise.all([
                 window.sagileExtensions.getLibrary(),
-                window.sagileExtensions.getEmulators()
+                window.sagileExtensions.getEmulators(),
+                statsRequest
             ]);
             fsAllItems = (libR.ok && libR.data?.items) ? libR.data.items.filter(i => !i.hidden) : [];
             fsEmulators = (emuR.ok && emuR.data?.emulators) ? emuR.data.emulators : [];
-            // Enriquecer com gameId e dados de favorito
-            if (window.GameData) {
-                const gd = await window.GameData.loadGameData();
-                fsAllItems = fsAllItems.map(it => {
-                    const gid = window.GameData.gameIdFromItem(it);
-                    const entry = gd[gid] || {};
-                    return { ...it, gameId: gid, favorite: !!entry.favorite, _gameDataStatus: entry.status || 'nao-iniciado' };
-                });
-            }
+            fsGameStats = statsR.ok && statsR.data ? statsR.data : {};
+
+            // Enriquece com metadados, favorito e tempo jogado já persistidos.
+            const gd = (window.GameData ? await window.GameData.loadGameData() : {}) || {};
+            const stats = Object.values(fsGameStats);
+            fsAllItems = fsAllItems.map(it => {
+                const gid = window.GameData ? window.GameData.gameIdFromItem(it) : (it.gameId || it.id || '');
+                const legacyGid = getFsLegacyGameId(it.path);
+                const canonicalEntry = gd[gid] || {};
+                const legacyEntry = gd[legacyGid] || {};
+                const entry = { ...legacyEntry, ...canonicalEntry };
+                const stat = stats.find(item => item?.caminhoExe &&
+                    String(item.caminhoExe).toLowerCase() === String(it.path).toLowerCase()) || fsGameStats[gid] || {};
+                const playtimeSeconds = Math.max(
+                    Number(canonicalEntry.playtime) || 0,
+                    Number(legacyEntry.playtime) || 0,
+                    (Number(stat.tempoJogado) || 0) * 60
+                );
+                return {
+                    ...it,
+                    gameId: gid,
+                    favorite: !!entry.favorite,
+                    _gameDataStatus: entry.status || 'nao-iniciado',
+                    _metadata: entry,
+                    _playtimeSeconds: playtimeSeconds
+                };
+            });
             fsItems = [...fsAllItems];
             renderFsLibrary();
         }
@@ -749,6 +804,89 @@
         // ===== PRATELEIRA PS4/PS5 =====
         let shelfBgEl = null;
 
+        const FS_PLATFORM_LABELS = {
+            ps2: 'PlayStation 2',
+            ps1: 'PlayStation 1',
+            pc: 'PC',
+            xbox: 'Xbox',
+            gamecube: 'GameCube',
+            steam: 'Steam'
+        };
+
+        function getFsPlatform(it, metadata = {}) {
+            const path = String(it.path || '').toLowerCase();
+            const isSteam = it.type === 'steam' || it.extension === '.steam' ||
+                path.startsWith('steam:') || path.endsWith('.steam');
+            if (isSteam) return 'Steam';
+
+            const raw = it.platform || metadata.platform || metadata.plataforma;
+            if (raw) {
+                const value = Array.isArray(raw) ? raw.join(', ') : String(raw);
+                return FS_PLATFORM_LABELS[value.toLowerCase()] || value;
+            }
+
+            const ext = String(it.extension || '').toLowerCase();
+            const emulator = fsEmulators.find(em => em.id === it.emulatorId) ||
+                fsEmulators.find(em => Array.isArray(em.supportedExtensions) &&
+                    em.supportedExtensions.some(item => String(item).toLowerCase() === ext));
+            if (emulator) return emulator.name;
+            if (it.type === 'exe') return 'PC';
+            return 'Não informada';
+        }
+
+        function formatFsReleaseDate(value) {
+            if (!value) return 'Não informada';
+            const text = String(value);
+            const match = text.match(/^(\d{4})-(\d{2})-(\d{2})/);
+            return match ? `${match[3]}/${match[2]}/${match[1]}` : text;
+        }
+
+        function getFsAgeRating(it, metadata = {}) {
+            const value = metadata.ageRating || metadata.age_rating || metadata.classification ||
+                metadata.classificacao || metadata.faixaEtaria || it.ageRating || it.classification ||
+                it.classificacao || it.faixaEtaria;
+            return value ? String(value) : 'Não informada';
+        }
+
+        function formatFsPlaytime(seconds) {
+            const value = Number(seconds) || 0;
+            if (window.GameData?.formatPlaytime) return window.GameData.formatPlaytime(value);
+            if (value < 60) return `${Math.floor(value)}s`;
+            const hours = Math.floor(value / 3600);
+            const minutes = Math.floor((value % 3600) / 60);
+            return hours ? `${hours}h ${minutes}m` : `${minutes}m`;
+        }
+
+        function renderShelfInfo(it) {
+            const metadata = it._metadata || {};
+            const infos = [
+                { label: 'Plataforma', value: getFsPlatform(it, metadata) },
+                { label: 'Lançamento', value: formatFsReleaseDate(metadata.releaseDate || metadata.released || metadata.dataLancamento || it.releaseDate) },
+                { label: 'Classificação indicativa', value: getFsAgeRating(it, metadata) },
+                { label: 'Tempo jogado', value: formatFsPlaytime(it._playtimeSeconds ?? metadata.playtime ?? 0) }
+            ];
+            const grid = document.getElementById('shelfHeroInfoGrid');
+            if (grid) {
+                grid.replaceChildren();
+                infos.forEach(({ label, value }) => {
+                    const item = document.createElement('div');
+                    item.className = 'fs-detail-info-item';
+                    const labelEl = document.createElement('div');
+                    labelEl.className = 'fs-detail-info-label';
+                    labelEl.textContent = label;
+                    const valueEl = document.createElement('div');
+                    valueEl.className = 'fs-detail-info-value';
+                    valueEl.textContent = value;
+                    item.append(labelEl, valueEl);
+                    grid.appendChild(item);
+                });
+            }
+            const description = it._customDesc || metadata.description || metadata.descricao ||
+                metadata.sinopse || it.description || it.sinopse || 'Sem descrição disponível.';
+            const descriptionEl = document.getElementById('shelfHeroDescription');
+            if (descriptionEl) descriptionEl.textContent = description;
+        }
+
         function getOrCreateShelfBg() {
             if (!shelfBgEl) {
                 shelfBgEl = document.createElement('div');
@@ -819,6 +957,7 @@
             const ext   = (it.extension || '').toUpperCase();
             document.getElementById('shelfHeroTitle').textContent = title;
             document.getElementById('shelfHeroExt').textContent   = ext;
+            renderShelfInfo(it);
             document.getElementById('shelfHeroPlay').onclick = () => fsLaunch(idx);
             const heroImg = document.getElementById('shelfHeroCover');
             const heroFb  = document.getElementById('shelfHeroCoverFallback');
@@ -921,7 +1060,11 @@ document.addEventListener('keydown', e => {
             if (window.sagileExtensions && window.GameData) {
                 const gid = it.gameId || window.GameData.gameIdFromItem(it);
                 const gdR = await window.sagileExtensions.getGameData().catch(() => ({ ok: false, data: {} }));
-                const entry = (gdR.ok && gdR.data) ? gdR.data[gid] : null;
+                const entry = it._metadata && Object.keys(it._metadata).length
+                    ? it._metadata
+                    : (gdR.ok && gdR.data)
+                        ? (gdR.data[gid] || gdR.data[getFsLegacyGameId(it.path)] || null)
+                        : null;
                 if (entry?.description) metaDesc = entry.description;
 
                 // Tags / gênero
@@ -1198,17 +1341,28 @@ document.addEventListener('keydown', e => {
         function fsLaunch(idx) {
             const it = fsItems[idx];
             if (!it) return;
+            const launchApi = window.sagileExtensions;
+            if (!launchApi || typeof launchApi.launchItem !== 'function') {
+                alert('Erro ao abrir: a integração do programa não está disponível. Recarregue o Eclipse-7.');
+                return;
+            }
+            const title = it.title || it.displayName || it.path.split(/[\\\/]/).pop();
             
             const ext = (it.extension || '').toLowerCase();
 
-            if (ext === '.steam') {
-                // Extrai AppID do nome do arquivo e chama diretamente o protocolo Steam
-                const fileName = it.path.split(/[\\\/]/).pop();
-                const appId = fileName.replace(/\.steam$/i, '').trim();
-                
-                if (appId && /^\d+$/.test(appId)) {
-                    window.open(`steam://rungameid/${appId}`, "_self");
-                }
+            if (ext === '.steam' || it.type === 'steam') {
+                const gameId = it.gameId || (window.GameData && window.GameData.gameIdFromItem(it)) || '';
+                launchApi.launchItem({
+                    path: it.path,
+                    type: 'steam',
+                    displayName: title,
+                    title: it.title,
+                    extension: it.extension,
+                    steamAppId: it.steamAppId,
+                    gameId
+                }).then(result => {
+                    if (!result?.ok) alert('Erro ao abrir: ' + (result?.error || 'Falha ao abrir o jogo.'));
+                }).catch(error => alert('Erro ao abrir: ' + error.message));
                 return;
             }
 
@@ -1218,13 +1372,15 @@ document.addEventListener('keydown', e => {
             // ✅ CORREÇÃO JOGOS PS2 E EMULADORES
             // O problema era que só existia tratamento para arquivos .exe
             // Agora passa o item COMPLETO para a API que identifica automaticamente emuladores
-            window.sagileExtensions?.launchItem({
+            launchApi.launchItem({
                 path: it.path,
                 type: ext === '.exe' ? 'exe' : 'rom',
                 displayName: title,
-                gameId: it.gameId,
+                gameId,
                 emulatorId: it.emulatorId
-            });
+            }).then(result => {
+                if (!result?.ok) alert('Erro ao abrir: ' + (result?.error || 'Falha ao abrir o jogo.'));
+            }).catch(error => alert('Erro ao abrir: ' + error.message));
         }
 
         // ===== CAPAS / INFO ONLINE =====

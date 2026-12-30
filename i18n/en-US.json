@@ -362,6 +362,11 @@
         "1600x900": "1600x900",
         "1920x1080": "1920x1080"
       },
+      "scaleLabel": "Interface scale:",
+      "scaleHint": "Adjusts cards, text and controls without changing the window resolution.",
+      "resolutionChanged": "Resolution changed to {{resolution}}",
+      "scaleChanged": "Interface scale changed to {{scale}}%",
+      "displaySettingsUnavailable": "This setting is available only in the app.",
       "fullscreenLabel": "Fullscreen",
       "fullscreen": "Fullscreen",
       "controllersTitle": "Controllers",

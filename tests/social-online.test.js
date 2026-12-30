@@ -65,7 +65,7 @@ async function withMock(handler, run) {
   }
 }
 
-const rpcPath = '/rest/v1/rpc/get_eclipse7_social_profiles';
+const rpcPath = '/rest/v1/rpc/get_eclipse7_social_profiles_v2';
 const target = {
   id: 'target-user',
   nickname: 'Ana',

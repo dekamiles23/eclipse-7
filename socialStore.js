@@ -92,23 +92,57 @@ function createSocialStore() {
     return result ? [result] : [];
   }
 
+  const presenceLabels = {
+    online: 'Online',
+    away: 'Ausente',
+    dnd: 'Não perturbar',
+    invisible: 'Invisível',
+    offline: 'Offline',
+  };
+  const presenceAliases = {
+    online: 'online',
+    active: 'online',
+    disponivel: 'online',
+    disponível: 'online',
+    away: 'away',
+    ausente: 'away',
+    idle: 'away',
+    dnd: 'dnd',
+    do_not_disturb: 'dnd',
+    nao_perturbar: 'dnd',
+    não_perturbar: 'dnd',
+    invisible: 'invisible',
+    invisivel: 'invisible',
+    offline: 'offline',
+  };
+  const presenceTimeoutMs = 2 * 60 * 1000;
+
+  function normalizePresence(value) {
+    const key = String(value || '').trim().toLowerCase().replace(/[\s-]+/g, '_');
+    return presenceAliases[key] || null;
+  }
+
+  function isMissingRpc(error) {
+    return /could not find the function|pgrst202|schema cache/i.test(String(error?.message || ''));
+  }
+
   async function socialProfiles(accessToken, params) {
+    const call = rpc => request('POST', rpc, accessToken, '', params, null);
+
     try {
-      const result = await request(
-        'POST',
-        'rpc/get_eclipse7_social_profiles',
-        accessToken,
-        '',
-        params,
-        null
-      );
-      return asRows(result);
+      return asRows(await call('rpc/get_eclipse7_social_profiles_v2'));
     } catch (err) {
-      const message = String(err?.message || '');
-      if (/could not find the function|pgrst202|schema cache/i.test(message)) {
-        throw new Error('A busca online de amigos ainda não foi configurada no Supabase. Aplique o script supabase-friend-requests.sql.');
+      if (!isMissingRpc(err)) throw err;
+
+      try {
+        // Mantém a busca de amigos funcionando antes da migration de presença.
+        return asRows(await call('rpc/get_eclipse7_social_profiles'));
+      } catch (fallbackError) {
+        if (isMissingRpc(fallbackError)) {
+          throw new Error('A busca online de amigos ainda não foi configurada no Supabase. Aplique os scripts supabase-friend-requests.sql e supabase-presence.sql.');
+        }
+        throw fallbackError;
       }
-      throw err;
     }
   }
 
@@ -118,48 +152,76 @@ function auth(accessToken, userId) {
   }
 }
 
-async function heartbeat(accessToken, userId, status = 'Online') {
-  auth(accessToken, userId);
-
-  await request(
-    'PATCH',
-    'profiles',
-    accessToken,
-    `?id=eq.${encodeURIComponent(userId)}`,
-    {
-      last_seen: new Date().toISOString(),
-      presence_status: status,
-    }
-  );
-
-  return { success: true };
-}
-
-// COLE AQUI
 async function heartbeat(accessToken, userId) {
   auth(accessToken, userId);
 
+  // Só atualiza a atividade; a presença escolhida manualmente é preservada.
   await request(
     'PATCH',
     'profiles',
     accessToken,
     `?id=eq.${encodeURIComponent(userId)}`,
-    {
-      last_seen: new Date().toISOString(),
-    }
+    { last_seen: new Date().toISOString() }
   );
 
   return { success: true };
 }
 
+async function setPresence(accessToken, userId, presence) {
+  auth(accessToken, userId);
+  const normalized = normalizePresence(presence);
+  if (!normalized) throw new Error('Escolha uma presença válida.');
+
+  const lastSeen = new Date().toISOString();
+  const updated = await request(
+    'PATCH',
+    'profiles',
+    accessToken,
+    `?id=eq.${encodeURIComponent(userId)}&select=id,presence_status,last_seen`,
+    { presence_status: normalized, last_seen: lastSeen }
+  );
+  const row = Array.isArray(updated) ? updated[0] : updated;
+
+  if (row?.id !== userId || normalizePresence(row.presence_status) !== normalized) {
+    throw new Error('Não foi possível salvar a presença online.');
+  }
+
+  return { presence: normalized, lastSeen: row.last_seen || lastSeen };
+}
+
+function presenceTimestamp(value) {
+  if (!value) return NaN;
+  if (value instanceof Date) return value.getTime();
+
+  let text = String(value).trim().replace(' ', 'T');
+  text = text.replace(/([+-]\d{2})$/, '$1:00');
+  if (!/(?:Z|[+-]\d{2}:?\d{2})$/i.test(text)) text += 'Z';
+  const parsed = new Date(text).getTime();
+  return Number.isFinite(parsed) ? parsed : NaN;
+}
+
+function presenceFromProfile(profile) {
+  const explicit = normalizePresence(profile.presence_status);
+  const seen = presenceTimestamp(profile.last_seen);
+  const hasSeen = Number.isFinite(seen);
+  const stale = hasSeen && Date.now() - seen > presenceTimeoutMs;
+
+  if (explicit === 'invisible') return 'invisible';
+  if (explicit === 'offline' || stale || !hasSeen) return 'offline';
+  if (explicit) return explicit;
+  return 'online';
+}
+
   function profilePerson(profile) {
+    const presence = presenceFromProfile(profile);
     return {
       id: profile.id,
       name: profile.nickname || 'Jogador',
       avatar: profile.avatar_url || null,
       code: profile.friend_code || null,
-      online: false,
-      status: 'Offline',
+      presence,
+      online: ['online', 'away', 'dnd'].includes(presence),
+      status: presenceLabels[presence] || presenceLabels.offline,
     };
   }
 
@@ -178,7 +240,7 @@ async function heartbeat(accessToken, userId) {
         'GET',
         'profiles',
         accessToken,
-        `?select=id,nickname,avatar_url,friend_code&id=eq.${userId}`
+        `?select=id,nickname,avatar_url,friend_code,presence_status,last_seen&id=eq.${userId}`
       ),
 
       request(
@@ -445,6 +507,7 @@ return {
   messages,
   send,
   heartbeat,
+  setPresence,
 };
 }
 

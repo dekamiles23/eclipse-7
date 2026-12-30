@@ -6438,6 +6438,12 @@ body.theme-solaris .section-title { color: #fbbf24; text-shadow: 0 0 10px #fbbf2
     }
 }
 
+.settings-field-hint {
+    margin: -10px 0 20px;
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
 @media (max-height: 700px) {
     body:not(.full-gaming-mode) .navbar-container {
         padding: 8px 10px;

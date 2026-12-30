@@ -87,13 +87,31 @@
                         </select>
                     </div>
                     <div class="settings-item">
-                        <label data-i18n="settings.general.resolution">Resolução:</label>
-                        <select id="resolutionSelect">
-                            <option value="640x480" selected data-i18n="settings.general.resolutions.640x480">640x480</option>
+                        <label for="resolutionSelect" data-i18n="settings.general.resolution">Resolução:</label>
+                        <select id="resolutionSelect" onchange="applyResolution(this.value)">
+                            <option value="640x480" data-i18n="settings.general.resolutions.640x480">640x480</option>
                             <option value="800x600" data-i18n="settings.general.resolutions.800x600">800x600</option>
                             <option value="1024x768" data-i18n="settings.general.resolutions.1024x768">1024x768</option>
+                            <option value="1280x720" selected data-i18n="settings.general.resolutions.1280x720">1280x720 (padrão)</option>
+                            <option value="1366x768" data-i18n="settings.general.resolutions.1366x768">1366x768</option>
+                            <option value="1600x900" data-i18n="settings.general.resolutions.1600x900">1600x900</option>
+                            <option value="1920x1080" data-i18n="settings.general.resolutions.1920x1080">1920x1080</option>
                         </select>
                     </div>
+                    <div class="settings-item">
+                        <label for="interfaceScaleSelect" data-i18n="settings.general.scaleLabel">Escala da interface:</label>
+                        <select id="interfaceScaleSelect" data-display-scale onchange="applyInterfaceScale(this.value)">
+                            <option value="0.75">75%</option>
+                            <option value="0.9">90%</option>
+                            <option value="1" selected>100%</option>
+                            <option value="1.1">110%</option>
+                            <option value="1.25">125%</option>
+                            <option value="1.5">150%</option>
+                            <option value="1.75">175%</option>
+                            <option value="2">200%</option>
+                        </select>
+                    </div>
+                    <p class="settings-field-hint" data-i18n="settings.general.scaleHint">Ajusta cards, textos e controles sem alterar a resolução da janela.</p>
                     <div class="settings-item checkbox">
                         <input type="checkbox" id="fullscreen" checked>
                         <label for="fullscreen">Fullscreen</label>

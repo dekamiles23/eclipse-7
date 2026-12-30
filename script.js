@@ -29,11 +29,51 @@
 
 // ===================== PERFIL SINCRONIZADO =====================
 const PROFILE_KEY = 'sagile_profile';
+let editingPresence = null;
+
+function normalizePresence(value) {
+    const key = String(value || '').trim().toLowerCase().replace(/[\s-]+/g, '_');
+    const aliases = {
+        online: 'online', active: 'online', disponivel: 'online', disponível: 'online',
+        away: 'away', ausente: 'away', idle: 'away',
+        dnd: 'dnd', do_not_disturb: 'dnd', nao_perturbar: 'dnd', não_perturbar: 'dnd',
+        invisible: 'invisible', invisivel: 'invisible', offline: 'offline'
+    };
+    return aliases[key] || null;
+}
 
 function getProfile() {
+    const defaults = { name: 'RODRIGO', avatar: null, presence: 'online' };
     try {
-        return JSON.parse(localStorage.getItem(PROFILE_KEY)) || { name: 'RODRIGO', avatar: null };
-    } catch { return { name: 'RODRIGO', avatar: null }; }
+        const saved = JSON.parse(localStorage.getItem(PROFILE_KEY)) || {};
+        return { ...defaults, ...saved, presence: normalizePresence(saved.presence) || 'online' };
+    } catch {
+        return { ...defaults };
+    }
+}
+
+function renderPresencePicker() {
+    const selected = editingPresence || getProfile().presence || 'online';
+    document.querySelectorAll('#presencePicker [data-presence]').forEach(button => {
+        const active = button.dataset.presence === selected;
+        button.classList.toggle('active', active);
+        button.setAttribute('aria-pressed', String(active));
+        button.setAttribute('aria-checked', String(active));
+    });
+}
+
+function selectPresenceOption(value) {
+    editingPresence = normalizePresence(value) || 'online';
+    renderPresencePicker();
+}
+
+async function syncPresenceOnline(presence, refresh = true) {
+    const session = localStorage.getItem('eclipse7_supabase_session');
+    if (!session || !window.sagileExtensions?.socialPresence) return;
+
+    const result = await window.sagileExtensions.socialPresence(session, presence);
+    if (!result?.ok) throw new Error(result?.error || 'Não foi possível sincronizar a presença.');
+    if (refresh && typeof refreshSocial === 'function') await refreshSocial();
 }
 
 function saveProfileData(data) {
@@ -58,6 +98,7 @@ function applyProfileToPage() {
     }
     const nameInput = document.getElementById('profileName');
     if (nameInput) nameInput.value = profile.name;
+    renderPresencePicker();
 }
 
 // ===================== FECHAMENTO GRADUAL DO ECLIPSE-7 =====================
@@ -92,7 +133,11 @@ if (window.sagileWindow) {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+    editingPresence = getProfile().presence;
     applyProfileToPage();
+    if (localStorage.getItem('eclipse7_supabase_session') && window.sagileExtensions?.socialPresence) {
+        syncPresenceOnline(editingPresence, false).catch(() => {});
+    }
     renderHomeLibrary();
     updateCarousel();
     const refreshLibraryViews = () => {
@@ -147,7 +192,9 @@ function closeModal(id) {
 // ===================== EDITAR PERFIL =====================
 function editProfile(event) {
     if (event) event.preventDefault();
+    editingPresence = getProfile().presence;
     applyProfileToPage();
+    renderPresencePicker();
     openModal('editProfileModal');
 
     // Setup avatar picker
@@ -186,10 +233,18 @@ async function saveProfile() {
     }
     if (name) profile.name = name.toUpperCase();
     if (preview && preview.src && !preview.src.endsWith('undefined')) profile.avatar = preview.src;
+    profile.presence = normalizePresence(editingPresence || profile.presence) || 'online';
+    editingPresence = profile.presence;
     saveProfileData(profile);
     applyProfileToPage();
     if (typeof window.syncProfileAvatar === 'function') window.syncProfileAvatar();
     closeEditProfileModal();
+
+    try {
+        await syncPresenceOnline(profile.presence);
+    } catch (err) {
+        showToast(`Perfil salvo, mas a presença online não foi atualizada: ${err.message}`, 'error');
+    }
 }
 
 // ===================== EDITAR STATUS =====================
@@ -253,32 +308,137 @@ function selectControl(type) {
     if (indicator) indicator.classList.add('selected');
 }
 
-// ===================== RESOLUÇÃO =====================
-function applyResolution(value) {
-    if (!value || value.includes(' ') || !value.match(/^\d+x\d+$/)) return;
-    if (!window.sagileExtensions) return;
-    window.sagileExtensions.setResolution(value)
-        .then(r => { if (r.ok) showToast(`Resolução alterada para ${value}`, 'success'); })
-        .catch(() => {});
-    // Sincroniza os dois selects
-    ['resolutionSelect', 'modoTela'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el && el.value !== value) el.value = value;
-    });
-    try { localStorage.setItem('sagile_resolution', value); } catch (_) {}
+// ===================== RESOLUÇÃO E ESCALA DA INTERFACE =====================
+function displaySettingsMessage(key, fallback, params = {}) {
+    let message = fallback;
+    if (window.i18n) {
+        const translated = window.i18n.t(key);
+        if (translated && translated !== key) message = translated;
+    }
+    return message.replace(/\{\{(\w+)\}\}/g, (match, name) => params[name] ?? match);
+}
+
+function syncDisplaySettingsControls(settings = {}) {
+    const source = settings || {};
+    const resolution = typeof source.resolution === 'string' ? source.resolution : '';
+    const scale = Number(source.scale);
+    const validScale = Number.isFinite(scale) && scale >= 0.5 && scale <= 2;
+
+    if (resolution) {
+        ['resolutionSelect', 'modoTela'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el && Array.from(el.options || []).some(option => option.value === resolution)) {
+                el.value = resolution;
+            }
+        });
+    }
+
+    if (validScale) {
+        const scaleSelect = document.getElementById('interfaceScaleSelect');
+        const value = String(scale);
+        if (scaleSelect && Array.from(scaleSelect.options || []).some(option => option.value === value)) {
+            scaleSelect.value = value;
+        }
+    }
+
+    try {
+        if (resolution) localStorage.setItem('sagile_resolution', resolution);
+        if (validScale) localStorage.setItem('sagile_interface_scale', String(scale));
+    } catch (_) {}
+}
+
+async function refreshDisplaySettingsControls() {
+    const api = window.sagileExtensions;
+    if (!api || typeof api.getDisplaySettings !== 'function') {
+        let saved = {};
+        try {
+            const scale = localStorage.getItem('sagile_interface_scale');
+            saved = {
+                resolution: localStorage.getItem('sagile_resolution') || '',
+                scale: scale ? Number(scale) : undefined
+            };
+        } catch (_) {}
+        syncDisplaySettingsControls(saved);
+        return;
+    }
+
+    try {
+        const result = await api.getDisplaySettings();
+        if (result?.ok && result.settings) syncDisplaySettingsControls(result.settings);
+    } catch (_) {}
+}
+
+async function applyResolution(value) {
+    if (!/^\d+x\d+$/.test(String(value || ''))) {
+        await refreshDisplaySettingsControls();
+        return;
+    }
+
+    const api = window.sagileExtensions;
+    if (!api || typeof api.setResolution !== 'function') {
+        showToast(displaySettingsMessage(
+            'settings.general.displaySettingsUnavailable',
+            'Esta configuração está disponível apenas no aplicativo.'
+        ), 'error');
+        return;
+    }
+
+    // A resolução define o tamanho da janela; saia do fullscreen para que ela seja visível.
+    if (document.fullscreenElement) {
+        try { await document.exitFullscreen(); } catch (_) {}
+    }
+    const fullscreen = document.getElementById('fullscreen');
+    if (fullscreen) fullscreen.checked = false;
+    try { localStorage.setItem('fullscreenEnabled', 'false'); } catch (_) {}
+
+    try {
+        const result = await api.setResolution(value);
+        if (!result?.ok) throw new Error(result?.error || 'Não foi possível alterar a resolução.');
+        syncDisplaySettingsControls(result.settings || { resolution: value });
+        showToast(displaySettingsMessage(
+            'settings.general.resolutionChanged',
+            'Resolução alterada para {{resolution}}',
+            { resolution: value }
+        ), 'success');
+    } catch (err) {
+        showToast(err.message || 'Não foi possível alterar a resolução.', 'error');
+        await refreshDisplaySettingsControls();
+    }
+}
+
+async function applyInterfaceScale(value) {
+    const api = window.sagileExtensions;
+    if (!api || typeof api.setScale !== 'function') {
+        showToast(displaySettingsMessage(
+            'settings.general.displaySettingsUnavailable',
+            'Esta configuração está disponível apenas no aplicativo.'
+        ), 'error');
+        return;
+    }
+
+    try {
+        const result = await api.setScale(value);
+        if (!result?.ok) throw new Error(result?.error || 'Não foi possível alterar a escala.');
+        const settings = result.settings || { scale: Number(value) };
+        syncDisplaySettingsControls(settings);
+        const percent = Math.round(Number(settings.scale) * 100);
+        showToast(displaySettingsMessage(
+            'settings.general.scaleChanged',
+            'Escala da interface alterada para {{scale}}%',
+            { scale: percent }
+        ), 'success');
+    } catch (err) {
+        showToast(err.message || 'Não foi possível alterar a escala.', 'error');
+        await refreshDisplaySettingsControls();
+    }
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-    try {
-        const saved = localStorage.getItem('sagile_resolution');
-        if (saved) {
-            ['resolutionSelect', 'modoTela'].forEach(id => {
-                const el = document.getElementById(id);
-                if (el) el.value = saved;
-            });
-            if (window.sagileExtensions) window.sagileExtensions.setResolution(saved).catch(() => {});
-        }
-    } catch (_) {}
+    if (!document.getElementById('resolutionSelect') && !document.getElementById('interfaceScaleSelect')) return;
+    refreshDisplaySettingsControls();
+    if (window.sagileExtensions?.onProfileChanged) {
+        window.sagileExtensions.onProfileChanged(() => refreshDisplaySettingsControls());
+    }
 });
 
 // ===================== GRAVAÇÃO DE VÍDEO =====================
@@ -1162,15 +1322,52 @@ function renderHomeLibrary() {
     });
 }
 
+async function openQuickGamePicker(kind) {
+    if (!window.sagileExtensions?.pickGameFile) {
+        alert('Erro ao abrir: a integração do programa não está disponível. Recarregue o Eclipse-7.');
+        return;
+    }
+    try {
+        const result = await window.sagileExtensions.pickGameFile(kind);
+        if (!result?.ok || !result.path) return;
+        const filePath = result.path;
+        const name = filePath.replaceAll('\\', '/').split('/').pop();
+        const extension = name.includes('.') ? `.${name.split('.').pop().toLowerCase()}` : '';
+        const type = extension === '.steam' ? 'steam' : extension === '.exe' && kind !== 'iso' ? 'exe' : 'rom';
+        const item = { path: filePath, type, extension, displayName: name };
+        let compatibles = [];
+        if (type === 'rom') {
+            const emuResult = await window.sagileExtensions.getEmulators?.();
+            const emulators = emuResult?.ok ? emuResult.data?.emulators || [] : [];
+            compatibles = emulators.filter(em => Array.isArray(em.supportedExtensions) &&
+                em.supportedExtensions.some(ext => (ext.startsWith('.') ? ext : '.' + ext).toLowerCase() === extension));
+        }
+        launchLibraryItem(item, compatibles);
+    } catch (error) {
+        alert('Erro ao abrir: ' + error.message);
+    }
+}
+
 function launchLibraryItem(item, compatibles) {
-  if (!window.sagileExtensions) return;
+  if (!window.sagileExtensions || typeof window.sagileExtensions.launchItem !== 'function') {
+    alert('Erro ao abrir: a integração do programa não está disponível. Recarregue o Eclipse-7.');
+    return;
+  }
 
   const ext = (item.extension || '').toLowerCase();
 
   // 🔒 INTERCEPTAÇÃO ABSOLUTA NO HANDLER PRINCIPAL DE CLIQUE
   if (ext === ".steam" || item.type === "steam") {
-    const gameId = window.GameData.gameIdFromItem(item);
-    window.sagileExtensions.launchItem({ path: item.path, type: 'steam', gameId, displayName: item.displayName })
+    const gameId = window.GameData?.gameIdFromItem(item) || item.gameId || '';
+    window.sagileExtensions.launchItem({
+      path: item.path,
+      type: 'steam',
+      gameId,
+      displayName: item.displayName,
+      title: item.title,
+      extension: item.extension,
+      steamAppId: item.steamAppId
+    })
       .then(result => { if (!result.ok) alert('Erro ao abrir: ' + result.error); })
       .catch(error => alert('Erro ao abrir: ' + error.message));
     return;
@@ -1182,7 +1379,11 @@ function launchLibraryItem(item, compatibles) {
         const displayName = item.displayName || item.title || item.path.split(/[\\/]/).pop();
         window.sagileExtensions.launchItem({ ...payload, gameId, displayName })
             .then(r => {
-                if (r && r.ok && typeof showGameLaunchNotif === 'function') {
+                if (!r?.ok) {
+                    alert('Erro ao abrir: ' + (r?.error || 'Falha ao abrir o jogo.'));
+                    return;
+                }
+                if (typeof showGameLaunchNotif === 'function') {
                     showGameLaunchNotif(item);
                 }
             })
@@ -1558,16 +1759,16 @@ function clearCarouselGames() {
     document.querySelectorAll('.cover-tile-dynamic').forEach(el => el.remove());
 }
 
-// ✅ BOTÃO 1: LIMPAR BIBLIOTECA ESCANEADA (apenas ROMs e EXEs, mantém Steam)
+// ✅ BOTÃO 1: LIMPAR BIBLIOTECA ESCANEADA (inclui registros da Steam)
 function clearScannedLibrary() {
-    if (!confirm('Limpar a biblioteca escaneada?\n\n✅ Remove apenas jogos ROMs e .exe\n✅ JOGOS DA STEAM SERÃO MANTIDOS\n\nOs arquivos originais não serão apagados do computador.')) return;
+    if (!confirm('Limpar a biblioteca escaneada?\n\n✅ Remove jogos ROMs, .exe e da Steam\n✅ OS REGISTROS DA STEAM TAMBÉM SERÃO REMOVIDOS\n\nOs arquivos e a instalação dos jogos na Steam não serão apagados.')) return;
     if (!window.sagileExtensions || !window.sagileExtensions.clearScannedLibrary) return;
 
     window.sagileExtensions.clearScannedLibrary().then(r => {
         if (r.ok) {
             renderHomeLibrary();
             updateCarousel();
-            showToast(`✅ ${r.removed} jogos escaneados removidos. Jogos da Steam mantidos.`, 'success');
+            showToast(`✅ ${r.removed} registro(s) removidos da biblioteca.`, 'success');
         } else {
             showToast('Erro ao limpar biblioteca: ' + r.error, 'error');
         }

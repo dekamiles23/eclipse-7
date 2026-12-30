@@ -1,0 +1,178 @@
+/* Modal de efeitos do programa */
+.effects-modal-box {
+  width: min(560px, 92vw);
+}
+
+.effects-modal-body {
+  display: grid;
+  gap: 18px;
+  padding: 20px 24px 24px;
+}
+
+.effects-section {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid rgba(0, 212, 255, 0.22);
+  border-radius: 10px;
+  background: rgba(10, 14, 39, 0.55);
+}
+
+.effects-section h3 {
+  color: var(--text-primary);
+  font-size: 15px;
+}
+
+.effects-section small {
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+.effects-frame-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.effects-frame-option {
+  padding: 10px 8px;
+  border: 1px solid rgba(0, 212, 255, 0.25);
+  border-radius: 8px;
+  background: rgba(0, 212, 255, 0.06);
+  color: var(--text-primary);
+  cursor: pointer;
+  font: inherit;
+}
+
+.effects-frame-option:hover,
+.effects-frame-option.active {
+  border-color: var(--neon-blue);
+  background: rgba(0, 212, 255, 0.2);
+  box-shadow: 0 0 14px rgba(0, 212, 255, 0.12);
+}
+
+.effects-check {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: fit-content;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.effects-check input {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--neon-blue);
+}
+
+/* Camadas visíveis somente durante a sessão de um jogo. */
+.eclipse-game-effects {
+  position: fixed;
+  inset: 0;
+  z-index: 1500;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.eclipse-game-frame {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  user-select: none;
+}
+
+.eclipse-old-tv {
+  position: absolute;
+  inset: 0;
+  opacity: 0.32;
+  background:
+    repeating-linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0.045) 0,
+      rgba(255, 255, 255, 0.045) 1px,
+      transparent 1px,
+      transparent 4px
+    ),
+    radial-gradient(ellipse at center, transparent 52%, rgba(0, 0, 0, 0.48) 100%);
+  box-shadow: inset 0 0 90px rgba(0, 0, 0, 0.5);
+  animation: eclipse-old-tv-flicker 5s infinite;
+}
+
+.eclipse-old-tv::before {
+  content: "";
+  position: absolute;
+  inset: -16px;
+  pointer-events: none;
+  opacity: 0.5;
+  background-image: url("effects/wave.png");
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  animation: eclipse-old-tv-texture 0.8s steps(2, end) infinite;
+}
+
+.eclipse-old-tv::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(255, 0, 80, 0.025), rgba(0, 212, 255, 0.025));
+  mix-blend-mode: screen;
+}
+
+.eclipse-game-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 16px;
+  background: #000;
+}
+
+.eclipse-game-intro video {
+  max-width: 100%;
+  max-height: 88vh;
+  object-fit: contain;
+}
+
+.eclipse-game-intro-skip {
+  padding: 9px 20px;
+  border: 1px solid rgba(0, 212, 255, 0.55);
+  border-radius: 8px;
+  background: rgba(26, 31, 58, 0.92);
+  color: var(--text-primary);
+  cursor: pointer;
+  font: inherit;
+}
+
+.eclipse-game-intro-skip:hover {
+  background: rgba(0, 212, 255, 0.2);
+}
+
+@keyframes eclipse-old-tv-flicker {
+  0%, 100% { opacity: 0.3; }
+  48% { opacity: 0.34; }
+  50% { opacity: 0.27; }
+  52% { opacity: 0.33; }
+}
+
+@keyframes eclipse-old-tv-texture {
+  0% { transform: translateX(-8px); }
+  50% { transform: translateX(8px); }
+  100% { transform: translateX(-8px); }
+}
+
+@media (max-width: 480px) {
+  .effects-frame-options { grid-template-columns: 1fr; }
+  .effects-modal-body { padding: 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eclipse-old-tv,
+  .eclipse-old-tv::before { animation: none; }
+}
